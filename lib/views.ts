@@ -1,0 +1,60 @@
+/** What the API returns to the browser. */
+import type { LanguageId, Minutes, Speaker, StyleId } from "./config";
+import type { Chapter, EpisodeStatus } from "./db";
+import type { RecallStatus, Score } from "./srs";
+
+export type ChapterView = Pick<Chapter, "id" | "title" | "status" | "error" | "text"> & {
+  progress: { done: number; total: number } | null;
+};
+export type LineView = {
+  id: string;
+  idea: number;
+  speaker: Speaker;
+  text: string;
+  url: string | null;
+  durationMs: number | null;
+};
+export type EpisodeView = {
+  id: string;
+  status: EpisodeStatus;
+  error: string | null;
+  title: string | null;
+  language: LanguageId;
+  style: StyleId;
+  minutes: Minutes;
+  chapter: { id: string; title: string };
+  ideas: { title: string; sources: string[] }[];
+  recap: string[];
+  lines: LineView[];
+};
+export type DoubtView = { id: string; question: string; answer: string; inChapter: boolean; url: string | null };
+export type QuizView = {
+  chapter: { id: string; title: string };
+  total: number;
+  dueCount: number;
+  nextDue: string | null;
+  questions: { id: string; idea: string; question: string; url: string | null }[];
+};
+export type AnswerView = {
+  attemptId: string;
+  transcript: string;
+  score: Score;
+  confidence: number | null;
+  feedback: string;
+  keyPoints: string[];
+  feedbackUrl: string | null;
+  nextDue: string;
+};
+export type LibraryView = {
+  now: string;
+  chapters: {
+    id: string;
+    title: string;
+    status: Chapter["status"];
+    recall: RecallStatus;
+    dueCount: number;
+    nextDue: string | null;
+    questions: { idea: string; box: number }[];
+    episodes: { id: string; title: string | null; status: EpisodeStatus; language: LanguageId; style: StyleId; minutes: Minutes }[];
+  }[];
+};
