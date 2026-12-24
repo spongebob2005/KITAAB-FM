@@ -54,9 +54,18 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, Supabase Postgres and Sto
 
 You need Node 22 or later.
 
+Create a file called `.env.local` in the project folder. Git ignores it, so your keys stay on your machine:
+
+```bash
+SARVAM_API_KEY=
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+```
+
+Fill it in from the table below, then:
+
 ```bash
 npm install
-cp .env.example .env.local   # then fill it in
 npm run sarvam:check         # tests your key against every product
 npm run dev
 ```
@@ -67,7 +76,16 @@ npm run dev
 | `SUPABASE_URL` | Supabase project settings, API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Same page. Server only; never prefix it with `NEXT_PUBLIC_` |
 
-Create the tables and storage buckets by running [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor. Optional limits are described in [`.env.example`](.env.example).
+Create the tables and storage buckets by running [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor.
+
+Optional settings, also in `.env.local`:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `SARVAM_MAX_TOKENS` | 4096 | Longest 105B reply. Raise it on a bigger Sarvam plan |
+| `SARVAM_TTS_CONCURRENCY` | 4 | Clips recorded at once |
+| `DAILY_LIMIT_PER_USER` | 10 | Episodes per listener per day |
+| `DAILY_LIMIT_TOTAL` | 150 | Episodes per day across everyone |
 
 ### Without a Sarvam key
 
