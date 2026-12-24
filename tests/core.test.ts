@@ -5,9 +5,10 @@ import { z } from "zod";
 import { STYLES } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
 import { limiter } from "@/lib/pool";
-import { parse } from "@/lib/sarvam/llm";
+import { Outline, Segment } from "@/lib/prompts/podcast";
+import { parse, schemaFor, skeleton } from "@/lib/sarvam/llm";
 import { addDays, recallStatus, schedule, whenDue } from "@/lib/srs";
-import { mergeTurns, pagesToText, speakable, tableToText, toPassages, toSections, wordCount } from "@/lib/text";
+import { fixGender, mergeTurns, pagesToText, speakable, tableToText, toPassages, toSections, wordCount } from "@/lib/text";
 
 const now = new Date("2026-12-25T09:00:00Z");
 
@@ -133,6 +134,11 @@ describe("script lines", () => {
       { speaker: "B", text: "Keys?" },
     ]);
   });
+  it("matches 'I understood' to the host, only as an opener", () => {
+    expect(fixGender("समझ गई, पर क्यों?", "male")).toBe("समझ गया, पर क्यों?");
+    expect(fixGender("अच्छा, समझ गया।", "female")).toBe("अच्छा, समझ गई।");
+    expect(fixGender("वो समझ गई थी", "male")).toBe("वो समझ गई थी");
+  });
   it("keeps ordinary brackets", () => {
     expect(speakable("Primary key (unique)")).toBe("Primary key (unique)");
   });
@@ -148,6 +154,17 @@ describe("parse", () => {
     expect(parse(shape, '{"n": "x"}')).toHaveProperty("problem");
     expect(parse(shape, '{"n": 1}', () => "too small")).toEqual({ problem: "too small" });
   });
+});
+
+it("shows the model the shape of the reply", () => {
+  expect(skeleton(schemaFor(Segment))).toEqual({ lines: [{ speaker: "A", text: "..." }] });
+});
+
+it("sends the model a schema without absurd integer bounds", () => {
+  const json = JSON.stringify(schemaFor(Outline));
+  expect(json).not.toContain(String(Number.MAX_SAFE_INTEGER));
+  expect(json).toContain('"minimum":0');
+  expect(json).toContain('"additionalProperties":false');
 });
 
 describe("mp3", () => {

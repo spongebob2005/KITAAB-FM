@@ -136,6 +136,12 @@ export function speakable(text: string): string {
     .trim();
 }
 
+/** The model still slips on "I understood", the most common reply in these scripts. Only fixes it as an opener. */
+export function fixGender(text: string, gender: "female" | "male"): string {
+  const [wrong, right] = gender === "male" ? ["गई", "गया"] : ["गया", "गई"];
+  return text.replace(new RegExp(`^((?:अच्छा|हाँ|ओह|ठीक है)?[,!।]?\\s*समझ) ${wrong}(?=[\\s,.!?।]|$)`), `$1 ${right}`);
+}
+
 export type ScriptLine = { speaker: "A" | "B"; text: string };
 
 /** One Bulbul call per turn: joins back-to-back lines from the same host, within Bulbul's limit. */

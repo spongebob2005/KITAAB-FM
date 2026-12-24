@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { db, rows, type Chapter, type Episode } from "./db";
 import { DAYS_COOKIE, MAX_TRAVEL_DAYS, USER_COOKIE, UUID } from "./session";
+import { UnusableReply } from "./sarvam/llm";
 import { addDays } from "./srs";
 
 /** An error whose message is safe and useful to show the listener. */
@@ -21,6 +22,7 @@ export function explain(error: unknown): { status: number; message: string } {
   if (error instanceof ApiError) return { status: error.status, message: error.message };
   if (error instanceof z.ZodError) return { status: 400, message: "Some of the details sent were not valid." };
   console.error(error);
+  if (error instanceof UnusableReply) return { status: 502, message: "The script writer sent back something unusable. Try again." };
   if (error instanceof SarvamAIError) {
     if (error.statusCode === 401 || error.statusCode === 403)
       return { status: 502, message: "Sarvam rejected the API key. Check SARVAM_API_KEY on the server." };

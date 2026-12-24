@@ -7,7 +7,7 @@ import { Outline, Segment, checkOutline, checkSegment, outlinePrompt, segmentPro
 import { ensureQuiz } from "./quiz";
 import { chatJson, chatText } from "./sarvam/llm";
 import { speak } from "./sarvam/tts";
-import { mergeTurns, numbered, toPassages, toSections, wordCount } from "./text";
+import { fixGender, mergeTurns, numbered, toPassages, toSections, wordCount } from "./text";
 
 const LEASE_SECONDS = 60;
 export const SEGMENT_SIZE = 1000;
@@ -85,7 +85,7 @@ async function makeOutline(title: string, passages: string[], episode: Episode):
     "outline",
     Outline,
     outlinePrompt({ title, material, language: episode.language, minutes: episode.minutes }),
-    { reasoning: "low", temperature: 0.4, check: checkOutline(passages.length) },
+    { temperature: 0.4, check: checkOutline(passages.length) },
   );
   return { ...outline, ideas: outline.ideas.slice(0, PLAN[episode.minutes].ideas) };
 }
@@ -102,10 +102,12 @@ async function writeSegment(episode: Episode, outline: Outline, index: number, p
     temperature: 0.8,
     check: checkSegment,
   });
-  const lines = mergeTurns(segment.lines).map((line, i) => ({
+  const { hosts } = styleOf(style);
+  const lines = mergeTurns(segment.lines).map(({ speaker, text }, i) => ({
     episode_id: episode.id,
     idx: index * SEGMENT_SIZE + i,
-    ...line,
+    speaker,
+    text: fixGender(text, hosts[speaker].gender),
   }));
   return rows<Line[]>(db().from("lines").insert(lines).select().order("idx"));
 }

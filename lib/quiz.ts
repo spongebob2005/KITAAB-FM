@@ -19,7 +19,7 @@ export async function ensureQuiz(input: { chapter: Chapter; episode: Episode; ou
     "quiz",
     Questions,
     quizPrompt({ outline, sources, language: episode.language, count }),
-    { reasoning: "low", temperature: 0.5, check: checkQuestions },
+    { temperature: 0.5, check: checkQuestions },
   );
   const items = questions.slice(0, 10).map((q, idx) => ({
     chapter_id: chapter.id,
