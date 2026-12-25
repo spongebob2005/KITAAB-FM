@@ -36,8 +36,13 @@ export function Header({ daysAhead }: { daysAhead: number }) {
           </Link>
         )}
         <nav aria-label="Main" className="flex items-center font-semibold whitespace-nowrap">
-          <Link href="/" className={`${navLink} max-sm:hidden`} aria-current={path === "/" ? "page" : undefined}>
-            New tape
+          {/* On a phone the home page is where this leads, and on the narrowest ones the name does the same. */}
+          <Link
+            href="/"
+            className={`${navLink} ${path === "/" ? "max-sm:hidden" : "max-[22.4rem]:hidden"}`}
+            aria-current={path === "/" ? "page" : undefined}
+          >
+            New<span className="max-sm:sr-only"> tape</span>
           </Link>
           <Link href="/library" className={navLink} aria-current={path === "/library" ? "page" : undefined}>
             Library

@@ -272,6 +272,29 @@
   text-align: center;
 }
 
+/* Level lights, on while a voice reaches them. */
+.meter {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 22rem;
+  padding: 7px;
+  border-radius: 0.5rem;
+  background: #0c1311;
+}
+.meter i {
+  flex: 1;
+  height: 1.1rem;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.14);
+}
+.meter i[data-lit] {
+  background: var(--color-haldi);
+}
+.meter i[data-lit]:nth-last-child(-n + 3) {
+  background: var(--color-level);
+}
+
 /* Where the head is on the tape. Notches mark the key ideas. */
 .seek {
   appearance: none;

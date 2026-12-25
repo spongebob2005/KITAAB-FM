@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Cassette } from "@/components/cassette";
+import { PlusIcon } from "@/components/icons";
 import { TimeTravel } from "@/components/time-travel";
 import { api, messageOf, seenTapes, useApi } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
@@ -17,7 +18,16 @@ export function Library() {
       <span data-ground="paper" hidden />
       <h1 className="display text-4xl sm:text-5xl">Your tapes</h1>
       {!data ? (
-        <p className="mt-6 text-soft">{error ?? "Opening your shelf…"}</p>
+        <>
+          <p role="status" className="mt-4">
+            {error ?? "Opening your shelf…"}
+          </p>
+          {error && (
+            <button className="btn btn-plain mt-4" onClick={reload}>
+              Try again
+            </button>
+          )}
+        </>
       ) : data.chapters.length === 0 ? (
         <div className="mt-4">
           <p>Every chapter you record is kept here, with how much of it you remember.</p>
@@ -33,9 +43,12 @@ export function Library() {
       ) : (
         <>
           <ul className="mt-7 grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-2">
-            {data.chapters.map((c) => (
-              <Row key={c.id} chapter={c} now={new Date(data.now)} onDeleted={reload} />
-            ))}
+            {/* What needs another round today comes first. */}
+            {[...data.chapters]
+              .sort((a, b) => Number(b.recall === "due") - Number(a.recall === "due"))
+              .map((c) => (
+                <Row key={c.id} chapter={c} now={new Date(data.now)} onDeleted={reload} />
+              ))}
           </ul>
           <div className="mt-12">
             <TimeTravel />
@@ -47,7 +60,14 @@ export function Library() {
 }
 
 /** An empty place on the shelf. */
-const Gap = () => <span aria-hidden className="block aspect-[1000/640] rounded-lg border-2 border-dashed border-paper/35" />;
+const Gap = ({ children }: { children?: React.ReactNode }) => (
+  <span
+    aria-hidden
+    className="grid aspect-[1000/640] place-items-center rounded-lg border-2 border-dashed border-paper/35 transition-colors duration-200 group-hover:border-paper"
+  >
+    {children}
+  </span>
+);
 
 function recallText(c: Chapter, now: Date): string {
   switch (c.recall) {
@@ -82,7 +102,7 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
     <li className="min-w-0">
       <ul className="shelf flex gap-5 overflow-x-auto overscroll-x-contain sm:flex-wrap" aria-label={`Tapes from ${c.title}`}>
         {c.episodes.map((e) => (
-          <li key={e.id} className="w-60 shrink-0">
+          <li key={e.id} className="w-[min(15rem,66vw)] shrink-0">
             <Link
               className="group block rounded-lg outline-offset-4"
               href={`/episode/${e.id}`}
@@ -104,9 +124,11 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
             </Link>
           </li>
         ))}
-        <li className="w-60 shrink-0">
+        <li className="w-[min(15rem,66vw)] shrink-0">
           <Link className="group block rounded-lg outline-offset-4" href={`/?chapter=${c.id}`}>
-            <Gap />
+            <Gap>
+              <PlusIcon className="size-9" />
+            </Gap>
             <span className="mt-2.5 block text-center text-sm font-semibold group-hover:underline">
               {c.episodes.length ? "Make another tape" : "Make its first tape"}
               <span className="sr-only"> from {c.title}</span>
@@ -115,32 +137,7 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
         </li>
       </ul>
       <div className="mt-4 space-y-2">
-        <div className="min-w-0">
-          <h2 className="text-2xl leading-tight font-bold wrap-anywhere">{c.title}</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-5 text-base">
-            {asking ? (
-              <span role="group" aria-label={`Delete ${c.title}?`} className="flex flex-wrap items-center gap-x-5">
-                Delete this chapter with its tapes and quiz? This can&apos;t be undone.
-                <button className="link min-h-11 text-rani" disabled={deleting} onClick={remove}>
-                  {deleting ? "Deleting…" : "Delete chapter"}
-                </button>
-                {/* The Delete button that had focus is gone, so land on the safe choice. */}
-                <button className="link min-h-11" autoFocus disabled={deleting} onClick={() => setAsking(false)}>
-                  Keep it
-                </button>
-              </span>
-            ) : (
-              <button className="link min-h-11 text-soft" onClick={() => setAsking(true)} aria-label={`Delete ${c.title}`}>
-                Delete
-              </button>
-            )}
-          </div>
-          {problem && (
-            <p role="alert" className="font-semibold text-rani">
-              {problem}
-            </p>
-          )}
-        </div>
+        <h2 className="text-2xl leading-tight font-bold wrap-anywhere">{c.title}</h2>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           {c.questions.length > 0 && <Levels questions={c.questions} />}
           <p className={c.recall === "due" ? "font-bold" : ""}>{recallText(c, now)}</p>
@@ -150,6 +147,29 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
             </Link>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-x-5 text-sm">
+          {asking ? (
+            <span role="group" aria-label={`Delete ${c.title}?`} className="flex flex-wrap items-center gap-x-5">
+              Delete this chapter with its tapes and quiz? This can&apos;t be undone.
+              <button className="link min-h-11 text-rani" disabled={deleting} onClick={remove}>
+                {deleting ? "Deleting…" : "Delete chapter"}
+              </button>
+              {/* The Delete button that had focus is gone, so land on the safe choice. */}
+              <button className="link min-h-11" autoFocus disabled={deleting} onClick={() => setAsking(false)}>
+                Keep it
+              </button>
+            </span>
+          ) : (
+            <button className="link min-h-11 text-soft" onClick={() => setAsking(true)} aria-label={`Delete ${c.title}`}>
+              Delete
+            </button>
+          )}
+        </div>
+        {problem && (
+          <p role="alert" className="font-semibold text-rani">
+            {problem}
+          </p>
+        )}
       </div>
     </li>
   );

@@ -2,6 +2,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LineView } from "@/lib/views";
 
+const RATE_KEY = "kfm:rate";
+const placeKey = (episodeId: string) => `kfm:place:${episodeId}`;
+/** Remembered on this device. Private browsing can refuse storage, and then every tape starts at the beginning. */
+const recall = (key: string) => {
+  try {
+    return Number(localStorage.getItem(key)) || 0;
+  } catch {
+    return 0;
+  }
+};
+const keep = (key: string, value: number) => {
+  try {
+    if (value) localStorage.setItem(key, String(value));
+    else localStorage.removeItem(key);
+  } catch {}
+};
+
 /** Bulbul speaks roughly this fast; used until a clip's real length is known. */
 const MS_PER_CHAR = 75;
 export const lengthOf = (l: LineView) => l.durationMs ?? l.text.length * MS_PER_CHAR;
@@ -9,22 +26,31 @@ export const lengthOf = (l: LineView) => l.durationMs ?? l.text.length * MS_PER_
 /**
  * Plays one clip per line, back to back. The next clips are fetched ahead so turns
  * follow without a gap, and if a clip isn't recorded yet, playback waits for it.
+ * It opens at the line where the listener last stopped, at the speed they last chose.
  */
-export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () => void) {
+export function usePlayer(episodeId: string, lines: LineView[], stillGrowing: boolean, refresh: () => void) {
   const audio = useRef<HTMLAudioElement>(null);
   const loaded = useRef<string | null>(null);
   const seekTo = useRef(0);
   const cache = useRef(new Map<string, string>());
-  const [index, setIndex] = useState(0);
+  const [leftOff] = useState(() => {
+    const place = recall(placeKey(episodeId));
+    return lines[place]?.url ? place : 0;
+  });
+  const [index, setIndex] = useState(leftOff);
+  const [touched, setTouched] = useState(false); // whether they've played or moved since opening the tape
   const [playing, setPlaying] = useState(false);
+  const [ranOut, setRanOut] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(() => recall(RATE_KEY) || 1);
   const [problem, setProblem] = useState<string | null>(null);
 
   const line = lines[index] as LineView | undefined;
   const id = line?.id;
   const url = line?.url;
   const hasClip = !!url;
+  // The second case: the last line was over before the rest of the tape turned out to be empty.
+  const ended = ranOut || (!stillGrowing && lines.length > 0 && index >= lines.length);
 
   const starts = useMemo(() => {
     const all = [0];
@@ -54,6 +80,9 @@ export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, hasClip, playing, rate]);
 
+  useEffect(() => keep(placeKey(episodeId), ended ? 0 : index), [episodeId, index, ended]);
+  useEffect(() => keep(RATE_KEY, rate === 1 ? 0 : rate), [rate]);
+
   useEffect(() => {
     const clips = cache.current;
     let alive = true;
@@ -79,6 +108,8 @@ export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () 
   const goTo = useCallback((target: number, seconds = 0) => {
     seekTo.current = seconds;
     setProblem(null);
+    setTouched(true);
+    setRanOut(false);
     setElapsed(seconds);
     setIndex(target);
     if (audio.current) audio.current.currentTime = seconds; // same line: the effect won't reload it
@@ -99,8 +130,10 @@ export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () 
   return {
     index,
     line,
-    playing,
-    waiting: playing && !hasClip,
+    playing: playing && !ended,
+    ended,
+    waiting: playing && !hasClip && !ended,
+    resumed: leftOff > 0 && !touched,
     rate,
     setRate,
     problem,
@@ -110,6 +143,8 @@ export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () 
     jump,
     play: () => {
       setProblem(null);
+      setTouched(true);
+      if (ended) goTo(0);
       setPlaying(true);
     },
     pause: () => setPlaying(false),
@@ -120,7 +155,7 @@ export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () 
       onEnded: () => {
         if (finished) {
           setPlaying(false);
-          goTo(0);
+          setRanOut(true);
         } else goTo(index + 1);
       },
       onError: () => {

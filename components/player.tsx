@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Cassette } from "@/components/cassette";
 import { Counter, Deck, useOnScreen } from "@/components/deck";
-import { TalkKey, useHoldToTalk } from "@/components/hold-to-talk";
-import { BackIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
+import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
+import { BackIcon, CheckIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
 import { TimeTravel } from "@/components/time-travel";
 import { lengthOf, usePlayer } from "@/components/use-player";
 import { api, glideTo, isGliding, messageOf, seenTapes, useApi } from "@/lib/client";
@@ -84,12 +84,12 @@ export function Player({ id }: { id: string }) {
 function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void }) {
   const working = isWorking(episode);
   const lines = useMemo(() => withoutGaps(episode), [episode]);
-  const player = usePlayer(lines, working, reload);
+  const player = usePlayer(episode.id, lines, working, reload);
   const { hosts } = styleOf(episode.style);
   const { line } = player;
   const deck = useRef<HTMLDivElement>(null);
   const deckSeen = useOnScreen(deck);
-  const idea = line?.idea ?? 0;
+  const idea = line?.idea ?? lines.at(-1)?.idea ?? 0;
 
   // How long each idea runs, estimated for ideas that aren't written yet.
   const tracks = useMemo(() => {
@@ -145,12 +145,41 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
     };
     for (const [name, run] of Object.entries(actions)) navigator.mediaSession.setActionHandler(name as MediaSessionAction, run);
   });
+  // The keys a video player has, unless the pressed key already means something where the focus is.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!canPlay || asking || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const on = e.target as HTMLElement;
+      if (on.closest("input, textarea, select, [role=region]")) return;
+      if (e.key === " " && !on.closest("a, button")) (player.playing ? pause : play)();
+      else if (e.key === "ArrowLeft" && index > 0) step(index - 1);
+      else if (e.key === "ArrowRight" && index < lines.length - 1) step(index + 1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const title = episode.title ?? episode.chapter.title;
   const next = lines[index + 1];
   const host = hosts.A.name;
   const status =
-    player.problem ?? talk.problem ?? (player.waiting ? "Recording the next line…" : working && canPlay ? <Progress episode={episode} /> : "");
+    player.problem ??
+    talk.problem ??
+    (asking || doubt.answer || doubt.problem || !line ? (
+      ""
+    ) : player.waiting ? (
+      "Recording the next line…"
+    ) : working ? (
+      <Progress episode={episode} />
+    ) : player.resumed ? (
+      "This is where you left off."
+    ) : player.ended ? (
+      ""
+    ) : (
+      "Lost? Press Ask and say what's confusing."
+    ));
   const nextRate = RATES[(RATES.indexOf(player.rate) + 1) % RATES.length];
   const speed = { onClick: () => player.setRate(nextRate), "aria-label": `Speed ${player.rate}x. Change to ${nextRate}x`, title: "Change the speed" };
 
@@ -163,6 +192,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
         <p className="mt-1 text-xl leading-normal font-semibold md:text-2xl">
           {doubt.busy ? "Looking through your chapter for the answer." : "Ask about the part you just heard, in any language."}
         </p>
+        {!doubt.busy && <VoiceMeter stream={talk.stream} />}
       </>
     );
   else if (doubt.answer || doubt.problem)
@@ -192,17 +222,40 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
           <span className="mb-1 size-3 rounded-full bg-record" aria-hidden />
           Recording your tape
         </p>
-        <p role="status" className="mt-1 text-xl leading-normal font-semibold md:text-2xl">
+        <p role="status" className="sr-only">
           <Progress episode={episode} />
         </p>
+        <Steps episode={episode} />
         <p className="mt-3 text-soft">You can start listening as soon as the first lines are recorded.</p>
+      </>
+    );
+  else if (player.ended)
+    display = (
+      <div className="arrive">
+        <p className="font-bold text-rani">End of the tape</p>
+        <p className="mt-1 text-xl leading-normal font-semibold md:text-2xl">
+          Say the {tracks.length === 1 ? "idea" : `${tracks.length} ideas`} back to yourself. What do you remember?
+        </p>
+        <p className="mt-2 text-soft">Your quiz opens the day after the tape is made, once you&apos;ve had time to forget a little.</p>
+        <Link className="btn btn-plain mt-3" href={`/quiz/${episode.chapter.id}`}>
+          Check your quiz
+        </Link>
+      </div>
+    );
+  else if (!line)
+    display = (
+      <>
+        <p className="font-bold text-rani">You&apos;ve caught up</p>
+        <p className="mt-1 text-xl leading-normal font-semibold md:text-2xl">
+          The hosts are still recording the next part. It plays by itself when it&apos;s ready.
+        </p>
       </>
     );
   else
     display = (
       <div lang={languageOf(episode.language).code}>
-        <p className={`font-bold ${speakerColor[line!.speaker]}`}>{hosts[line!.speaker].name}</p>
-        <p className={`mt-1 line-clamp-6 leading-normal font-semibold wrap-anywhere ${lineSize(line!.text)}`}>{line!.text}</p>
+        <p className={`font-bold ${speakerColor[line.speaker]}`}>{hosts[line.speaker].name}</p>
+        <p className={`mt-1 line-clamp-6 leading-normal font-semibold wrap-anywhere ${lineSize(line.text)}`}>{line.text}</p>
         {next && (
           <p className="mt-3 line-clamp-2 text-soft wrap-anywhere max-md:hidden">
             <span className="font-bold">Then {hosts[next.speaker].name}: </span>
@@ -236,7 +289,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
               disabled={!canPlay || asking || index === 0}
               onClick={() => step(index - 1)}
               aria-label="Back one line"
-              title="Back one line"
+              title="Back one line (left arrow)"
             >
               <BackIcon className="size-6" />
             </button>
@@ -244,17 +297,18 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
               className="key key-main grow-[2.1]"
               disabled={!canPlay || asking}
               data-down={player.playing || undefined}
+              title={player.playing ? "Pause (space bar)" : "Play (space bar)"}
               onClick={player.playing ? pause : play}
             >
               {player.playing ? <PauseIcon className="size-6" /> : <PlayIcon className="size-6" />}
-              <span className="pt-1">{player.playing ? "Pause" : "Play"}</span>
+              <span className="pt-1">{player.playing ? "Pause" : player.ended ? "Replay" : "Play"}</span>
             </button>
             <button
               className="key"
               disabled={!canPlay || asking || index >= lines.length - 1}
               onClick={() => step(index + 1)}
               aria-label="Skip one line"
-              title="Skip one line"
+              title="Skip one line (right arrow)"
             >
               <SkipIcon className="size-6" />
             </button>
@@ -333,7 +387,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
               <h2 className="display text-2xl leading-normal">Side A</h2>
               <ol className="mt-1 font-hand text-xl leading-normal font-bold text-pen" aria-label="Key ideas">
                 {tracks.map((t, i) => {
-                  const now = idea === i && canPlay;
+                  const now = idea === i && canPlay && (player.playing || player.positionMs > 0) && !player.ended;
                   return (
                     <li key={i} className="border-b-[1.5px] border-rule">
                       <button
@@ -347,7 +401,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
                       >
                         <span className="min-w-0 wrap-anywhere">{t.title}</span>
                         <span className={`shrink-0 tabular-nums ${now ? "text-rani" : ""}`}>
-                          {!t.ready ? "soon" : now ? "playing" : clock(startOf(i))}
+                          {!t.ready ? "soon" : now ? (player.playing ? "playing" : "paused") : clock(startOf(i))}
                         </span>
                       </button>
                     </li>
@@ -385,6 +439,26 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
         </div>
       </div>
     </>
+  );
+}
+
+const STEPS = ["Find the key ideas", "Write the conversation", "Record the hosts"];
+
+/** What's done, what's happening and what's left, while there is nothing to listen to yet. */
+function Steps({ episode }: { episode: EpisodeView }) {
+  const now = episode.status === "outlining" ? 0 : episode.lines.length === 0 ? 1 : 2;
+  return (
+    <ol className="mt-2 space-y-1 text-xl leading-normal md:text-2xl">
+      {STEPS.map((step, i) => (
+        <li key={step} aria-current={i === now ? "step" : undefined} className={`flex items-center gap-2.5 ${i === now ? "font-semibold" : "text-soft"}`}>
+          <span aria-hidden className="mb-1 grid size-5 shrink-0 place-items-center">
+            {i < now ? <CheckIcon className="size-5" /> : <span className={`size-2.5 rounded-full ${i === now ? "bg-ink" : "ring-[1.5px] ring-soft ring-inset"}`} />}
+          </span>
+          {step}
+          <span className="sr-only">{i < now ? " (done)" : ""}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

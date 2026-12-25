@@ -152,12 +152,12 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
           {!chapterId && (
             <div className="mt-5">
               <p className="font-semibold">No chapter handy? Try one of ours.</p>
-              <ul>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-3">
                 {samples.map((s) => (
                   <li key={s.id}>
                     <button
                       type="button"
-                      className="min-h-11 text-left"
+                      className="btn btn-plain size-full flex-col items-start justify-center gap-0 px-3.5 text-left leading-snug"
                       disabled={!!busy}
                       onClick={() =>
                         void attempt("Opening the sample…", async () =>
@@ -165,7 +165,8 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
                         )
                       }
                     >
-                      <span className="link">{s.title}</span> ({s.about})
+                      {s.title}
+                      <span className="text-sm font-normal">{s.about}</span>
                     </button>
                   </li>
                 ))}
@@ -178,7 +179,7 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
       <fieldset id="choices" aria-labelledby="pick-language" className="min-w-0 border-b-[0.9rem] border-shelf bg-ink pt-7 text-paper">
         <div className="page">
           <h2 id="pick-language" className="display text-[clamp(1.45rem,2.4vw,2rem)]">
-            Pick a language
+            Pick one of {LANGUAGES.length} languages
           </h2>
           <div className="rack">
             {LANGUAGES.map((l) => (
@@ -376,7 +377,12 @@ function SourceForm({
                   ? picked.files.length > 1
                     ? `${picked.files.length} photos`
                     : picked.files[0].name
-                  : "Drop a chapter here, or choose a file"}
+                  : (
+                      <>
+                        <span className="pointer-coarse:hidden">Drop a chapter here, or choose a file</span>
+                        <span className="pointer-fine:hidden">Take photos of the pages, or choose a file</span>
+                      </>
+                    )}
               </span>
               <span className="text-soft">
                 {picked?.pages
@@ -491,7 +497,12 @@ function Reading({ chapter, error, onStartOver }: { chapter?: ChapterView; error
 
 function Review({ text, onStartOver, onSubmit }: { text: string; onStartOver: () => void; onSubmit: (text: string) => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    // The sample or button that led here may be far below the heading, most of all on a phone.
+    // At once, because this is new content: a glide would still be running when the next page opens.
+    if (heading.current && heading.current.getBoundingClientRect().top < 0) heading.current.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
   return (
     <form
       id="review"
@@ -500,10 +511,12 @@ function Review({ text, onStartOver, onSubmit }: { text: string; onStartOver: ()
         onSubmit(String(new FormData(e.currentTarget).get("text")));
       }}
     >
-      <h2 ref={heading} tabIndex={-1} className="display text-xl leading-normal outline-none">
+      <h2 ref={heading} tabIndex={-1} className="display scroll-mt-10 text-xl leading-normal outline-none">
         Check the text
       </h2>
-      <p className="text-soft">The hosts use only what&apos;s here. Fix anything that was misread, or cut parts you don&apos;t need.</p>
+      <p className="text-soft">
+        The hosts use only what&apos;s here. Fix anything that was misread, or cut parts you don&apos;t need. Lines that start with ## are headings.
+      </p>
       <textarea
         name="text"
         aria-label="Chapter text"

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Cassette } from "@/components/cassette";
 import { Deck } from "@/components/deck";
-import { TalkKey, useHoldToTalk } from "@/components/hold-to-talk";
+import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
 import { TimeTravel } from "@/components/time-travel";
 import { api, messageOf, useApi, useDaysAhead } from "@/lib/client";
 import { languageOf } from "@/lib/config";
@@ -102,7 +102,7 @@ export function Quiz({ chapterId }: { chapterId: string }) {
         key={question.id}
         tape={tape}
         question={question}
-        place={`Question ${step + 1} of ${total}`}
+        place={<Place step={step} scores={quiz.questions.map((q) => answers[q.id]?.score)} />}
         today={today}
         last={step === total - 1}
         say={say}
@@ -138,10 +138,15 @@ export function Quiz({ chapterId }: { chapterId: string }) {
           <FocusedHeading>
             You remembered {right} of {given.length}
           </FocusedHeading>
-          <p className="mt-3 text-lg">
+          <div className="mt-4">
+            <Scores scores={quiz.questions.map((q) => answers[q.id]?.score)} />
+          </div>
+          <p className="mt-4 text-lg">
             {back === 0
               ? "Every one of these moves further out, so you'll hear them less and less often."
-              : `${back === 1 ? "One idea comes" : `${back} ideas come`} back tomorrow. The rest return in a few days.`}
+              : right === 0
+                ? "They all come back tomorrow. Trying to recall is what makes the next time easier."
+                : `${back === 1 ? "One idea comes" : `${back} ideas come`} back tomorrow. The rest return in a few days.`}
           </p>
         </TapeDeck>
         <Inlay>
@@ -170,6 +175,27 @@ export function Quiz({ chapterId }: { chapterId: string }) {
     </>
   );
 }
+
+/** One column per question: two lights for a right answer, one for a partly right one. The words beside it say the same. */
+const Scores = ({ scores, step }: { scores: (number | undefined)[]; step?: number }) => (
+  <span aria-hidden className="inline-flex gap-1.5 rounded-lg bg-[#0c1311] p-2">
+    {scores.map((score = 0, i) => (
+      <span key={i} className={`flex w-7 flex-col gap-[3px] rounded-[2px] ${i === step ? "outline-2 outline-offset-2 outline-paper/70" : ""}`}>
+        <i className={`h-1.5 rounded-[1px] ${score > 1 ? "bg-haldi" : "bg-white/20"}`} />
+        <i className={`h-1.5 rounded-[1px] ${score > 0 ? "bg-haldi" : "bg-white/20"}`} />
+      </span>
+    ))}
+  </span>
+);
+
+const Place = ({ step, scores }: { step: number; scores: (number | undefined)[] }) => (
+  <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <p className="font-bold text-soft">
+      Question {step + 1} of {scores.length}
+    </p>
+    <Scores scores={scores} step={step} />
+  </div>
+);
 
 type Tape = Pick<React.ComponentProps<typeof Cassette>, "title" | "language" | "progress">;
 
@@ -227,7 +253,7 @@ function Question({
 }: {
   tape: Tape;
   question: QuizView["questions"][number];
-  place: string;
+  place: React.ReactNode;
   today: Date;
   last: boolean;
   say: (url: string | null) => void;
@@ -306,10 +332,19 @@ function Question({
           )
         }
       >
-        <p className="font-bold text-soft">{place}</p>
+        {place}
         <FocusedHeading className="mt-1 text-[clamp(1.4rem,2.6vw,2.1rem)] leading-snug font-bold outline-none wrap-anywhere">
           {question.question}
         </FocusedHeading>
+        {talk.phase === "recording" ? (
+          <VoiceMeter stream={talk.stream} />
+        ) : (
+          !trouble && (
+            <p role="status" className="mt-3 text-soft">
+              {busy ? "Comparing your answer with the chapter." : "Say what you remember, even if it's only part of it."}
+            </p>
+          )
+        )}
         {trouble}
       </TapeDeck>
     );
@@ -328,7 +363,7 @@ function Question({
           </>
         }
       >
-        <p className="font-bold text-soft">{place}</p>
+        {place}
         <div className="arrive">
           <FocusedHeading>{VERDICTS[answer.score]}</FocusedHeading>
           <p className="mt-2 text-lg wrap-anywhere">{answer.feedback}</p>
