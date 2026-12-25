@@ -29,6 +29,7 @@ export type Episode = {
   status: EpisodeStatus;
   error: string | null;
   locked_until: string | null;
+  share_id: string | null;
   created_at: string;
 };
 export type Line = {

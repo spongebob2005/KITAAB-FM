@@ -22,6 +22,8 @@ export type EpisodeView = {
   language: LanguageId;
   style: StyleId;
   minutes: Minutes;
+  /** Set while anyone with the link can listen. */
+  shareId: string | null;
   chapter: { id: string; title: string };
   ideas: { title: string; sources: string[] }[];
   recap: string[];

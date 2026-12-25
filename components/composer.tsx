@@ -1,8 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Cassette, handwriting } from "@/components/cassette";
-import { BookIcon } from "@/components/icons";
+import { BookIcon, PlayIcon } from "@/components/icons";
 import { api, messageOf, seenTapes, useApi } from "@/lib/client";
 import {
   LANGUAGES,
@@ -104,6 +105,14 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
           <p className="mt-4 max-w-[34ch] text-lg">
             Two hosts talk it through in your language. Tomorrow, a two-minute voice quiz makes sure it stuck.
           </p>
+          <Link
+            className="btn btn-plain mt-4"
+            href="/listen/sample"
+            onClick={() => seenTapes.set("sample", { title: "Database normalization", language: "hinglish", minutes: 5 })}
+          >
+            <PlayIcon />
+            Hear a finished tape
+          </Link>
         </div>
         <div className="hero-tape">
           <Cassette

@@ -330,6 +330,8 @@ The app's own endpoints. Each listener is identified by a cookie and can reach o
 | `POST` | `/api/episodes/generate` | Starts an episode and returns its id at once |
 | `GET` | `/api/episodes/:id` | Episode status, lines, sources and audio links |
 | `POST` | `/api/episodes/:id/retry` | Continues a failed episode from its last good step |
+| `POST` `DELETE` | `/api/episodes/:id/share` | Turns a listen-only link on and off |
+| `GET` | `/api/listen/:shareId` | A shared tape, for anyone with its link |
 | `POST` | `/api/doubt` | Answers a spoken doubt from the chapter |
 | `GET` | `/api/quiz/:chapterId` | Up to five questions due now, shakiest first |
 | `POST` | `/api/quiz/generate` | Writes a chapter's questions if it has none |

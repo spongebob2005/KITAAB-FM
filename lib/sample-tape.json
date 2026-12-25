@@ -1,0 +1,435 @@
+{
+ "id": "sample",
+ "status": "ready",
+ "error": null,
+ "title": "Database normalization, आसान भाषा में",
+ "language": "hinglish",
+ "style": "classroom",
+ "minutes": 5,
+ "shareId": null,
+ "chapter": {
+  "id": "",
+  "title": "Database normalization"
+ },
+ "ideas": [
+  {
+   "title": "Why normalize and what are anomalies",
+   "sources": []
+  },
+  {
+   "title": "Functional dependency and candidate keys",
+   "sources": []
+  },
+  {
+   "title": "First, Second and Third Normal Form and when to stop",
+   "sources": []
+  }
+ ],
+ "recap": [
+  "Normalization removes redundancy and prevents update, insertion, and deletion anomalies.",
+  "It relies on functional dependencies and candidate keys like composite keys to structure tables.",
+  "1NF, 2NF, and 3NF progressively remove repeating groups, partial dependencies, and transitive dependencies, with most systems stopping at 3NF unless denormalization is needed for reporting."
+ ],
+ "lines": [
+  {
+   "id": "sample-01",
+   "idea": 0,
+   "speaker": "A",
+   "text": "नमस्ते listeners, Kitaab FM पर आपका स्वागत है, मैं Roopa हूँ।",
+   "url": "/sample/01.mp3",
+   "durationMs": 4942
+  },
+  {
+   "id": "sample-02",
+   "idea": 0,
+   "speaker": "B",
+   "text": "मैं Aayan हूँ, और आज हम Database normalization chapter का summary discuss कर रहे हैं।",
+   "url": "/sample/02.mp3",
+   "durationMs": 4870
+  },
+  {
+   "id": "sample-03",
+   "idea": 0,
+   "speaker": "A",
+   "text": "तो चलो, पहले ये समझती हूँ कि normalization आखिर है क्या।",
+   "url": "/sample/03.mp3",
+   "durationMs": 4102
+  },
+  {
+   "id": "sample-04",
+   "idea": 0,
+   "speaker": "B",
+   "text": "Roopa, ये normalization बार-बार क्यों करते हैं, बस ये बता दो।",
+   "url": "/sample/04.mp3",
+   "durationMs": 4078
+  },
+  {
+   "id": "sample-05",
+   "idea": 0,
+   "speaker": "A",
+   "text": "Normalization बस columns और tables को ऐसे organise करता है कि हर fact सिर्फ एक जगह store हो।",
+   "url": "/sample/05.mp3",
+   "durationMs": 7750
+  },
+  {
+   "id": "sample-06",
+   "idea": 0,
+   "speaker": "B",
+   "text": "मतलब redundancy हट जाती है, पर queries faster नहीं होतीं ना?",
+   "url": "/sample/06.mp3",
+   "durationMs": 3958
+  },
+  {
+   "id": "sample-07",
+   "idea": 0,
+   "speaker": "A",
+   "text": "हाँ, ये design technique है, queries fast नहीं करती और नया data भी add नहीं करती।",
+   "url": "/sample/07.mp3",
+   "durationMs": 5638
+  },
+  {
+   "id": "sample-08",
+   "idea": 0,
+   "speaker": "B",
+   "text": "पर update anomaly में exactly होता क्या है?",
+   "url": "/sample/08.mp3",
+   "durationMs": 2614
+  },
+  {
+   "id": "sample-09",
+   "idea": 0,
+   "speaker": "A",
+   "text": "update anomaly तब आता है जब same fact कई rows में हो और सबको change न किया जाए।",
+   "url": "/sample/09.mp3",
+   "durationMs": 6214
+  },
+  {
+   "id": "sample-10",
+   "idea": 0,
+   "speaker": "B",
+   "text": "एक example दोगी इसे समझाने के लिए?",
+   "url": "/sample/10.mp3",
+   "durationMs": 2254
+  },
+  {
+   "id": "sample-11",
+   "idea": 0,
+   "speaker": "A",
+   "text": "StudentCourse table सोचो, जहाँ student name और hostel हर course के साथ repeat होते हैं।",
+   "url": "/sample/11.mp3",
+   "durationMs": 5542
+  },
+  {
+   "id": "sample-12",
+   "idea": 0,
+   "speaker": "B",
+   "text": "तो अगर student छह courses ले, तो उसका नाम छह बार आएगा।",
+   "url": "/sample/12.mp3",
+   "durationMs": 3742
+  },
+  {
+   "id": "sample-13",
+   "idea": 0,
+   "speaker": "A",
+   "text": "बिल्कुल, wasted space तो है, पर असली दिक्कत ये है कि facts आपस में disagree कर सकते हैं।",
+   "url": "/sample/13.mp3",
+   "durationMs": 7678
+  },
+  {
+   "id": "sample-14",
+   "idea": 0,
+   "speaker": "B",
+   "text": "और insertion anomaly का क्या मतलब है?",
+   "url": "/sample/14.mp3",
+   "durationMs": 1870
+  },
+  {
+   "id": "sample-15",
+   "idea": 0,
+   "speaker": "A",
+   "text": "insertion anomaly तब होता है जब एक fact बिना दूसरे के store ही नहीं हो पाता।",
+   "url": "/sample/15.mp3",
+   "durationMs": 5542
+  },
+  {
+   "id": "sample-16",
+   "idea": 0,
+   "speaker": "B",
+   "text": "मतलब नए course को record करने के लिए किसी student का enrolment ज़रूरी है?",
+   "url": "/sample/16.mp3",
+   "durationMs": 4102
+  },
+  {
+   "id": "sample-17",
+   "idea": 0,
+   "speaker": "A",
+   "text": "हाँ, क्योंकि RollNo key का part है और खाली नहीं रह सकता।",
+   "url": "/sample/17.mp3",
+   "durationMs": 4438
+  },
+  {
+   "id": "sample-18",
+   "idea": 0,
+   "speaker": "B",
+   "text": "अच्छा, और deletion anomaly में क्या issue आता है?",
+   "url": "/sample/18.mp3",
+   "durationMs": 2998
+  },
+  {
+   "id": "sample-19",
+   "idea": 0,
+   "speaker": "A",
+   "text": "deletion anomaly में एक fact हटाने पर दूसरा fact भी गलती से हट जाता है।",
+   "url": "/sample/19.mp3",
+   "durationMs": 6406
+  },
+  {
+   "id": "sample-20",
+   "idea": 0,
+   "speaker": "B",
+   "text": "जैसे अगर सिर्फ एक student course छोड़ दे और row delete हो जाए, तो course का नाम भी गायब?",
+   "url": "/sample/20.mp3",
+   "durationMs": 6142
+  },
+  {
+   "id": "sample-21",
+   "idea": 0,
+   "speaker": "A",
+   "text": "सही समझ गया, database में course name भी भूल जाएगा।",
+   "url": "/sample/21.mp3",
+   "durationMs": 3238
+  },
+  {
+   "id": "sample-22",
+   "idea": 0,
+   "speaker": "B",
+   "text": "समझ गया मुझे ये तीनों concepts।",
+   "url": "/sample/22.mp3",
+   "durationMs": 2086
+  },
+  {
+   "id": "sample-23",
+   "idea": 1,
+   "speaker": "A",
+   "text": "अब जब हमने anomalies की बात की, तो normalization का base functional dependency है, जिसे X leads to Y लिखते हैं, मतलब अगर दो rows X पर match करें तो Y भी match होना चाहिए।",
+   "url": "/sample/23.mp3",
+   "durationMs": 11686
+  },
+  {
+   "id": "sample-24",
+   "idea": 1,
+   "speaker": "B",
+   "text": "समझ गया, पर यह RollNo leads to StudentName कैसे काम करता है? क्या एक roll number के लिए हमेशा एक ही student name आती है?",
+   "url": "/sample/24.mp3",
+   "durationMs": 6958
+  },
+  {
+   "id": "sample-25",
+   "idea": 1,
+   "speaker": "A",
+   "text": "हाँ, क्योंकि एक roll number सिर्फ एक ही student का होता है, बिल्कुल वैसे ही जैसे एक घर का एक ही address होता है।",
+   "url": "/sample/25.mp3",
+   "durationMs": 7510
+  },
+  {
+   "id": "sample-26",
+   "idea": 1,
+   "speaker": "B",
+   "text": "रुको, अगर StudentName leads to RollNo नहीं होता क्योंकि दो students का नाम same हो सकता है, पर क्या database में कभी दो लोगों का नाम बिलकुल identical नहीं हो सकता?",
+   "url": "/sample/26.mp3",
+   "durationMs": 9718
+  },
+  {
+   "id": "sample-27",
+   "idea": 1,
+   "speaker": "A",
+   "text": "बिल्कुल, इसलिए यह dependency fail हो जाती है, और candidate key वो minimal columns का set है जो बाकी हर column को determine कर सके।",
+   "url": "/sample/27.mp3",
+   "durationMs": 9478
+  },
+  {
+   "id": "sample-28",
+   "idea": 1,
+   "speaker": "B",
+   "text": "अच्छा, तो StudentCourse table में RollNo और CourseCode दोनों मिलकर grade ढूंढते हैं, है ना?",
+   "url": "/sample/28.mp3",
+   "durationMs": 5374
+  },
+  {
+   "id": "sample-29",
+   "idea": 1,
+   "speaker": "A",
+   "text": "सही समझा, अकेले कोई भी column काफी नहीं है, पर इन दोनों का pair एक composite key बनाता है जो हर row को uniquely identify करता है।",
+   "url": "/sample/29.mp3",
+   "durationMs": 10054
+  },
+  {
+   "id": "sample-30",
+   "idea": 2,
+   "speaker": "A",
+   "text": "Functional dependency और candidate keys समझने के बाद, अब हम 1NF, 2NF और 3NF पर आते हैं। 1NF का मतलब है कि हर cell में single, indivisible value होनी चाहिए।",
+   "url": "/sample/30.mp3",
+   "durationMs": 13126
+  },
+  {
+   "id": "sample-31",
+   "idea": 2,
+   "speaker": "B",
+   "text": "समझ गया, मतलब कोई repeating groups allowed नहीं। लेकिन 2NF में partial dependency से क्या मतलब है?",
+   "url": "/sample/31.mp3",
+   "durationMs": 5758
+  },
+  {
+   "id": "sample-32",
+   "idea": 2,
+   "speaker": "A",
+   "text": "2NF में 1NF के साथ-साथ ये ज़रूरी है कि कोई भी non-key column सिर्फ composite key के part पर depend ना करे। जैसे StudentCourse table में StudentName सिर्फ RollNo पर dependent है।",
+   "url": "/sample/32.mp3",
+   "durationMs": 13654
+  },
+  {
+   "id": "sample-33",
+   "idea": 2,
+   "speaker": "B",
+   "text": "अच्छा, तो इसे fix करने के लिए table को split करना पड़ता है। क्या इसका कोई everyday example है?",
+   "url": "/sample/33.mp3",
+   "durationMs": 5182
+  },
+  {
+   "id": "sample-34",
+   "idea": 2,
+   "speaker": "A",
+   "text": "हाँ, मान लो Student(RollNo, StudentName, HostelName, WardenPhone), Course(CourseCode, CourseName) और Enrolment(RollNo, CourseCode, Grade) बना लेते हैं।",
+   "url": "/sample/34.mp3",
+   "durationMs": 13126
+  },
+  {
+   "id": "sample-35",
+   "idea": 2,
+   "speaker": "B",
+   "text": "पर 3NF का rule क्या है? मुझे यहाँ transitive dependency समझ नहीं आ रही।",
+   "url": "/sample/35.mp3",
+   "durationMs": 4102
+  },
+  {
+   "id": "sample-36",
+   "idea": 2,
+   "speaker": "A",
+   "text": "3NF में 2NF के साथ ये शर्त है कि कोई non-key column दूसरे non-key column पर depend नहीं करेगा।",
+   "url": "/sample/36.mp3",
+   "durationMs": 8072
+  },
+  {
+   "id": "sample-37",
+   "idea": 2,
+   "speaker": "B",
+   "text": "तो WardenPhone की dependency indirectly key से linked है। इसे कैसे solve करेंगे?",
+   "url": "/sample/37.mp3",
+   "durationMs": 5014
+  },
+  {
+   "id": "sample-38",
+   "idea": 2,
+   "speaker": "A",
+   "text": "इसके लिए हम Hostel(HostelName, WardenPhone) create करते हैं और Student table में सिर्फ HostelName रखते हैं।",
+   "url": "/sample/38.mp3",
+   "durationMs": 8014
+  },
+  {
+   "id": "sample-39",
+   "idea": 2,
+   "speaker": "B",
+   "text": "यानी अब warden के number में change करना हो तो exactly एक ही row update करनी पड़ेगी।",
+   "url": "/sample/39.mp3",
+   "durationMs": 4438
+  },
+  {
+   "id": "sample-40",
+   "idea": 2,
+   "speaker": "A",
+   "text": "बिल्कुल, याद रखने का एक simple तरीका है कि हर non-key column को key, whole key, और nothing but the key पर depend करना चाहिए।",
+   "url": "/sample/40.mp3",
+   "durationMs": 9382
+  },
+  {
+   "id": "sample-41",
+   "idea": 2,
+   "speaker": "B",
+   "text": "और जब इसे stop करना है, तब क्या सोचें? क्या हमेशा 3NF तक ही जाना है?",
+   "url": "/sample/41.mp3",
+   "durationMs": 4702
+  },
+  {
+   "id": "sample-42",
+   "idea": 2,
+   "speaker": "A",
+   "text": "हर split से जब data read back करते हैं तो एक join add होता है। Most transactional systems जैसे banking या admissions 3NF तक ही जाते हैं क्योंकि correctness ज़्यादा matter करती है।",
+   "url": "/sample/42.mp3",
+   "durationMs": 13222
+  },
+  {
+   "id": "sample-43",
+   "idea": 2,
+   "speaker": "B",
+   "text": "लेकिन reporting systems में कभी-कभी denormalize भी किया जाता है।",
+   "url": "/sample/43.mp3",
+   "durationMs": 3790
+  },
+  {
+   "id": "sample-44",
+   "idea": 2,
+   "speaker": "A",
+   "text": "हाँ, reporting systems में read बहुत ज़्यादा होता है, तो designer deliberately data repeat करते हैं ताकि expensive joins से बचा जा सके।",
+   "url": "/sample/44.mp3",
+   "durationMs": 9382
+  },
+  {
+   "id": "sample-45",
+   "idea": 2,
+   "speaker": "B",
+   "text": "Note कर लिया, denormalization normalizing के बाद लिया गया decision है, skip करने का बहाना नहीं।",
+   "url": "/sample/45.mp3",
+   "durationMs": 6574
+  },
+  {
+   "id": "sample-46",
+   "idea": 2,
+   "speaker": "A",
+   "text": "Normalization से redundancy remove होती है और update, insertion, और deletion anomalies prevent होती हैं।",
+   "url": "/sample/46.mp3",
+   "durationMs": 7078
+  },
+  {
+   "id": "sample-47",
+   "idea": 2,
+   "speaker": "B",
+   "text": "ये process functional dependencies और candidate keys जैसे composite keys पर based होती है।",
+   "url": "/sample/47.mp3",
+   "durationMs": 5278
+  },
+  {
+   "id": "sample-48",
+   "idea": 2,
+   "speaker": "A",
+   "text": "और 1NF, 2NF, 3NF progressively repeating groups, partial dependencies, और transitive dependencies को remove करते हैं।",
+   "url": "/sample/48.mp3",
+   "durationMs": 9982
+  },
+  {
+   "id": "sample-49",
+   "idea": 2,
+   "speaker": "B",
+   "text": "वैसे ज़्यादातर systems 3NF पर ही रुकते हैं unless denormalization reporting के लिए ज़रूरी हो।",
+   "url": "/sample/49.mp3",
+   "durationMs": 6982
+  },
+  {
+   "id": "sample-50",
+   "idea": 2,
+   "speaker": "A",
+   "text": "कल एक छोटा सा quiz आने वाला है, उसके लिए तैयार रहना। आज के episode में बस इतना ही, मिलते हैं अगले session में!",
+   "url": "/sample/50.mp3",
+   "durationMs": 7078
+  }
+ ]
+}

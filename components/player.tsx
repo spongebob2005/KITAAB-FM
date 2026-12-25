@@ -5,6 +5,7 @@ import { Cassette } from "@/components/cassette";
 import { Counter, Deck, useOnScreen } from "@/components/deck";
 import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
 import { BackIcon, CheckIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
+import { Share } from "@/components/share";
 import { TimeTravel } from "@/components/time-travel";
 import { lengthOf, usePlayer } from "@/components/use-player";
 import { api, glideTo, isGliding, messageOf, seenTapes, useApi } from "@/lib/client";
@@ -32,8 +33,9 @@ function withoutGaps(episode: EpisodeView | undefined): LineView[] {
   return gap < 0 ? episode.lines : episode.lines.filter((l) => l.idea < gap);
 }
 
-export function Player({ id }: { id: string }) {
-  const { data: episode, error, reload } = useApi<EpisodeView>(`/api/episodes/${id}`, whileWorking);
+/** `guest` is someone listening through a shared link: they can play and read along, and nothing else. */
+export function Player({ id, guest = false }: { id: string; guest?: boolean }) {
+  const { data: episode, error, reload } = useApi<EpisodeView>(`/api/${guest ? "listen" : "episodes"}/${id}`, whileWorking);
   if (!episode) {
     const tape = seenTapes.get(id);
     return (
@@ -63,8 +65,8 @@ export function Player({ id }: { id: string }) {
           {error && (
             <p className="mt-3">
               {error}{" "}
-              <Link className="link" href="/library">
-                Go to your library
+              <Link className="link" href={guest ? "/" : "/library"}>
+                {guest ? "Make a tape of your own" : "Go to your library"}
               </Link>
             </p>
           )}
@@ -78,10 +80,10 @@ export function Player({ id }: { id: string }) {
       </Deck>
     );
   }
-  return <Episode episode={episode} reload={reload} />;
+  return <Episode episode={episode} reload={reload} guest={guest} />;
 }
 
-function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void }) {
+function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () => void; guest: boolean }) {
   const working = isWorking(episode);
   const lines = useMemo(() => withoutGaps(episode), [episode]);
   const player = usePlayer(episode.id, lines, working, reload);
@@ -175,7 +177,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
       <Progress episode={episode} />
     ) : player.resumed ? (
       "This is where you left off."
-    ) : player.ended ? (
+    ) : player.ended || guest ? (
       ""
     ) : (
       "Lost? Press Ask and say what's confusing."
@@ -228,6 +230,17 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
         <Steps episode={episode} />
         <p className="mt-3 text-soft">You can start listening as soon as the first lines are recorded.</p>
       </>
+    );
+  else if (player.ended && guest)
+    display = (
+      <div className="arrive">
+        <p className="font-bold text-rani">End of the tape</p>
+        <p className="mt-1 text-xl leading-normal font-semibold md:text-2xl">What would yours be about?</p>
+        <p className="mt-2 text-soft">Add a chapter, pick a language, and two hosts talk it through. You can stop them to ask a doubt.</p>
+        <Link className="btn btn-main mt-3" href="/">
+          Make your own tape
+        </Link>
+      </div>
     );
   else if (player.ended)
     display = (
@@ -315,9 +328,17 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
             <button className="key max-md:hidden" {...speed}>
               <span className="pt-1 tabular-nums">{player.rate}x</span>
             </button>
-            <TalkKey talk={talk} busy={doubt.busy} busyLabel={`${host} is thinking…`} disabled={!canPlay} narrow>
-              Ask<span className="max-md:sr-only"> a doubt</span>
-            </TalkKey>
+            {guest ? (
+              <Link className="key grow-[1.7]" href="/">
+                <span className="pt-1">
+                  Make yours<span className="sr-only">: a tape from your own chapter</span>
+                </span>
+              </Link>
+            ) : (
+              <TalkKey talk={talk} busy={doubt.busy} busyLabel={`${host} is thinking…`} disabled={!canPlay} narrow>
+                Ask<span className="max-md:sr-only"> a doubt</span>
+              </TalkKey>
+            )}
           </>
         }
       >
@@ -375,6 +396,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
             {styleOf(episode.style).name} in {languageOf(episode.language).name}, with <span className="font-semibold text-rani">{hosts.A.name}</span>{" "}
             and <span className="font-semibold text-indigo">{hosts.B.name}</span>.
           </p>
+          {episode.status === "ready" && !guest && <Share episodeId={episode.id} title={title} initial={episode.shareId} />}
           {episode.status === "failed" && canPlay && (
             <div className="mt-8">
               <Failed episode={episode} reload={reload} />
@@ -420,8 +442,8 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
             />
           </div>
           <div className="min-w-0 space-y-10 lg:col-start-1">
-            {episode.status === "ready" && <Remember episode={episode} lines={lines} />}
-            {episode.ideas[idea] && (
+            {episode.status === "ready" && <Remember episode={episode} lines={lines} guest={guest} />}
+            {!!episode.ideas[idea]?.sources.length && (
               <section className="max-lg:hidden">
                 <h2 className="display text-xl leading-normal">In the chapter</h2>
                 <p className="text-soft">What this part of the tape is based on.</p>
@@ -588,7 +610,7 @@ function useDoubt(episodeId: string, lineId: string | undefined, say: (url: stri
 
 const PREPARING = "Preparing the file…";
 
-function Remember({ episode, lines }: { episode: EpisodeView; lines: LineView[] }) {
+function Remember({ episode, lines, guest }: { episode: EpisodeView; lines: LineView[]; guest: boolean }) {
   const [saving, setSaving] = useState<string | null>(null);
 
   async function download() {
@@ -619,23 +641,37 @@ function Remember({ episode, lines }: { episode: EpisodeView; lines: LineView[] 
           <li key={r}>{r}</li>
         ))}
       </ol>
-      <p className="mt-4">Tomorrow you rewind: a few spoken questions on this tape. The parts you forget come back until they stick.</p>
+      <p className="mt-4">
+        {guest
+          ? "On a tape of your own, a short voice quiz the next day checks what stayed with you."
+          : "Tomorrow you rewind: a few spoken questions on this tape. The parts you forget come back until they stick."}
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link className="btn btn-plain" href={`/quiz/${episode.chapter.id}`}>
-          Open the quiz
-        </Link>
-        <button className="btn btn-plain" disabled={saving === PREPARING} onClick={() => void download()}>
-          {saving === PREPARING ? saving : "Download MP3"}
-        </button>
+        {guest ? (
+          <Link className="btn btn-plain" href="/">
+            Make your own tape
+          </Link>
+        ) : (
+          <>
+            <Link className="btn btn-plain" href={`/quiz/${episode.chapter.id}`}>
+              Open the quiz
+            </Link>
+            <button className="btn btn-plain" disabled={saving === PREPARING} onClick={() => void download()}>
+              {saving === PREPARING ? saving : "Download MP3"}
+            </button>
+          </>
+        )}
       </div>
       {saving && saving !== PREPARING && (
         <p role="alert" className="mt-2 font-semibold text-haldi">
           {saving}
         </p>
       )}
-      <div className="mt-4">
-        <TimeTravel days={[1]} />
-      </div>
+      {!guest && (
+        <div className="mt-4">
+          <TimeTravel days={[1]} />
+        </div>
+      )}
     </section>
   );
 }
