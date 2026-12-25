@@ -57,10 +57,17 @@
     background: var(--color-haldi);
     color: var(--color-ink);
     overflow-x: clip;
+    scrollbar-width: none;
     transition: background-color 350ms var(--ease-out);
     accent-color: var(--color-rani);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+  }
+  /* Boxes that scroll by themselves keep a slim bar: it's the only sign there's more inside. */
+  textarea,
+  [role="region"] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
   }
   /* A page can ask for the paper of a tape's inlay, or the colour of the tape being played. */
   html:has([data-ground="paper"]) {

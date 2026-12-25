@@ -78,7 +78,7 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <li className="min-w-0">
-      <ul className="shelf flex gap-5 overflow-x-auto overscroll-x-contain" aria-label={`Tapes from ${c.title}`}>
+      <ul className="shelf flex gap-5 overflow-x-auto overscroll-x-contain sm:flex-wrap" aria-label={`Tapes from ${c.title}`}>
         {c.episodes.map((e) => (
           <li key={e.id} className="w-60 shrink-0">
             <Link

@@ -7,7 +7,7 @@ import { TalkKey, useHoldToTalk } from "@/components/hold-to-talk";
 import { BackIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
 import { TimeTravel } from "@/components/time-travel";
 import { lengthOf, usePlayer } from "@/components/use-player";
-import { api, glide, messageOf, seenTapes, useApi } from "@/lib/client";
+import { api, glideTo, isGliding, messageOf, seenTapes, useApi } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
 import type { DoubtView, EpisodeView, LineView } from "@/lib/views";
@@ -118,7 +118,7 @@ function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void
     onStart: () => {
       doubt.close();
       pause();
-      deck.current?.scrollIntoView({ block: "start", behavior: glide() });
+      if (deck.current) glideTo(deck.current, "start");
     },
     onRecorded: (recording) => void doubt.ask(recording),
   });
@@ -450,8 +450,8 @@ function Transcript({
     if (!following || !el) return;
     // Only for someone reading along: whoever scrolled away is left alone until the spoken line is back in view.
     const { top, bottom } = (before && index === before.index + 1 ? before.el : el).getBoundingClientRect();
-    if (bottom < 0 || top > window.innerHeight) return;
-    el.scrollIntoView({ block: "center", behavior: glide() });
+    if (bottom < 0 || top > window.innerHeight || isGliding()) return;
+    glideTo(el, "center");
   }, [index, following]);
   if (lines.length === 0) {
     return <p className="text-soft">The conversation appears here as it&apos;s written.</p>;

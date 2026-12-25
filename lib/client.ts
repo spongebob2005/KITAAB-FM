@@ -1,4 +1,5 @@
 "use client";
+import type Lenis from "lenis";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { LanguageId, Minutes } from "./config";
 import { DAYS_COOKIE, MAX_TRAVEL_DAYS } from "./session";
@@ -63,8 +64,20 @@ type Tape = { title: string; language: LanguageId | null; minutes?: Minutes };
 /** Tapes already seen, by episode or chapter, so the next page can draw one before its data arrives. */
 export const seenTapes = new Map<string, Tape>();
 
-/** Scrolling from script ignores the CSS reduced-motion reset, so it has to ask. */
-export const glide = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+let scroller: Lenis | null = null;
+export const setScroller = (lenis: Lenis | null) => {
+  scroller = lenis;
+};
+/** Whether the page is gliding, so following along can leave a reader's own scroll alone. */
+export const isGliding = () => scroller?.isScrolling === "smooth";
+
+/** Brings an element to the top or the middle of the page, at once for people who prefer reduced motion. */
+export function glideTo(el: HTMLElement, block: "start" | "center") {
+  if (!scroller) return el.scrollIntoView({ block, behavior: "instant" });
+  const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(document.documentElement);
+  const room = window.innerHeight - (parseFloat(scrollPaddingTop) || 0) - (parseFloat(scrollPaddingBottom) || 0);
+  scroller.scrollTo(el, { offset: block === "center" ? -Math.max(room - el.offsetHeight, 0) / 2 : 0 });
+}
 
 const readDays = () => {
   const n = Number(document.cookie.match(new RegExp(`${DAYS_COOKIE}=(\\d+)`))?.[1] ?? 0);

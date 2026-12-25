@@ -13,7 +13,9 @@ import {
 } from "next/font/google";
 import { cookies } from "next/headers";
 import { Header } from "@/components/header";
+import { SmoothScroll } from "@/components/smooth-scroll";
 import { DAYS_COOKIE, MAX_TRAVEL_DAYS } from "@/lib/session";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 const devanagari = Anek_Devanagari({ subsets: ["latin", "devanagari"], axes: ["wdth"], variable: "--anek-devanagari" });
@@ -44,6 +46,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <a href="#main" className="btn btn-main sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-5 focus:pt-2.5 focus:pb-1.5">
           Skip to content
         </a>
+        <SmoothScroll />
         <Header daysAhead={days} />
         <main id="main" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip outline-none">{children}</main>
       </body>

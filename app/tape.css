@@ -338,6 +338,5 @@
   border-radius: 0.9rem 0.9rem 0.3rem 0.3rem;
   background: var(--color-ink);
   color: var(--color-paper);
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-soft) transparent;
+  scrollbar-width: none;
 }
