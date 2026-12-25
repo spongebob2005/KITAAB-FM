@@ -30,6 +30,7 @@ export type EpisodeView = {
   lines: LineView[];
 };
 export type DoubtView = { id: string; question: string; answer: string; inChapter: boolean; url: string | null };
+export type SavedDoubt = Omit<DoubtView, "inChapter">;
 export type QuizView = {
   chapter: { id: string; title: string; language: LanguageId | null };
   total: number;

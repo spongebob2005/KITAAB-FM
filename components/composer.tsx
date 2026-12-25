@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Cassette, handwriting } from "@/components/cassette";
+import { HostPreview, useHostPreview } from "@/components/host-preview";
 import { BookIcon, PlayIcon } from "@/components/icons";
 import { api, messageOf, seenTapes, useApi } from "@/lib/client";
 import {
@@ -38,6 +39,7 @@ const whileReading = (c: ChapterView) => (c.status === "parsing" ? 2000 : null);
 
 export function Composer({ samples, initialChapter }: { samples: Sample[]; initialChapter: string | null }) {
   const router = useRouter();
+  const preview = useHostPreview();
   const [language, setLanguage] = useState<LanguageId>("hinglish");
   const [style, setStyle] = useState<StyleId>("classroom");
   const [minutes, setMinutes] = useState<Minutes>(5);
@@ -210,17 +212,22 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
             <legend className="display text-[clamp(1.45rem,2.4vw,2rem)]">Who&apos;s on the tape?</legend>
             <div className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
               {STYLES.map((s) => (
-                <label key={s.id} className={`${choice} p-4 pb-3`}>
-                  <input type="radio" name="style" className={cover} checked={style === s.id} onChange={() => setStyle(s.id)} />
-                  <span className="block text-xl font-bold">{s.name}</span>
-                  <span className="block">{s.blurb}</span>
-                  <span className="block font-semibold">
-                    <span className="text-rani-deep">{s.hosts.A.name}</span> and <span className="text-indigo">{s.hosts.B.name}</span>
+                <div key={s.id} className={`${choice} flex flex-col items-start p-4 pb-1`}>
+                  <label className="block w-full">
+                    <input type="radio" name="style" className={cover} checked={style === s.id} onChange={() => setStyle(s.id)} />
+                    <span className="block text-xl font-bold">{s.name}</span>
+                    <span className="block">{s.blurb}</span>
+                    <span className="block font-semibold">
+                      <span className="text-rani-deep">{s.hosts.A.name}</span> and <span className="text-indigo">{s.hosts.B.name}</span>
+                    </span>
+                    <span className="mt-2 block font-hand text-lg leading-normal font-bold text-pen max-md:hidden" lang="hi" aria-hidden>
+                      {HEARD[s.id]}
+                    </span>
+                  </label>
+                  <span className="mt-auto">
+                    <HostPreview style={s.id} preview={preview} />
                   </span>
-                  <span className="mt-2 block font-hand text-lg leading-normal font-bold text-pen max-md:hidden" lang="hi" aria-hidden>
-                    {HEARD[s.id]}
-                  </span>
-                </label>
+                </div>
               ))}
             </div>
           </fieldset>

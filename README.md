@@ -332,6 +332,8 @@ The app's own endpoints. Each listener is identified by a cookie and can reach o
 | `POST` | `/api/episodes/:id/retry` | Continues a failed episode from its last good step |
 | `POST` `DELETE` | `/api/episodes/:id/share` | Turns a listen-only link on and off |
 | `GET` | `/api/listen/:shareId` | A shared tape, for anyone with its link |
+| `GET` | `/api/episodes/:id/doubts` | Doubts asked about a tape, with their answers |
+| `GET` | `/api/reminder/:chapterId` | A calendar event for the next quiz |
 | `POST` | `/api/doubt` | Answers a spoken or typed doubt from the chapter |
 | `GET` | `/api/quiz/:chapterId` | Up to five questions due now, shakiest first |
 | `POST` | `/api/quiz/generate` | Writes a chapter's questions if it has none |

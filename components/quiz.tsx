@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cassette } from "@/components/cassette";
 import { Deck } from "@/components/deck";
 import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
+import { Reminder } from "@/components/reminder";
 import { TimeTravel } from "@/components/time-travel";
 import { TypeForm } from "@/components/type-form";
 import { api, messageOf, useApi, useDaysAhead } from "@/lib/client";
@@ -69,7 +70,8 @@ export function Quiz({ chapterId }: { chapterId: string }) {
             ? `The next questions on ${quiz.chapter.title} come ${whenDue(quiz.nextDue, today)}. Waiting a little is what makes them stick.`
             : "Questions are written when an episode is made. Make one from this chapter first."}
         </p>
-        <div className="mt-5">
+        <div className="mt-4 space-y-3">
+          {quiz.nextDue && <Reminder chapterId={chapterId} />}
           <TimeTravel />
         </div>
       </TapeDeck>
@@ -151,7 +153,8 @@ export function Quiz({ chapterId }: { chapterId: string }) {
           </p>
         </TapeDeck>
         <Inlay>
-          <h2 className="display text-2xl leading-normal">Your answers</h2>
+          <Reminder chapterId={chapterId} />
+          <h2 className="display mt-6 text-2xl leading-normal">Your answers</h2>
           <ul className="mt-2 max-w-3xl">
             {quiz.questions.map((q) => {
               const score = answers[q.id]?.score;

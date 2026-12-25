@@ -5,6 +5,7 @@ import { Cassette } from "@/components/cassette";
 import { Counter, Deck, useOnScreen } from "@/components/deck";
 import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
 import { BackIcon, CheckIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
+import { Reminder } from "@/components/reminder";
 import { Share } from "@/components/share";
 import { TimeTravel } from "@/components/time-travel";
 import { TypeForm } from "@/components/type-form";
@@ -12,7 +13,7 @@ import { lengthOf, usePlayer } from "@/components/use-player";
 import { api, glideTo, isGliding, messageOf, seenTapes, useApi } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
-import type { DoubtView, EpisodeView, LineView } from "@/lib/views";
+import type { DoubtView, EpisodeView, LineView, SavedDoubt } from "@/lib/views";
 
 const isWorking = (e: EpisodeView) => e.status !== "ready" && e.status !== "failed";
 const whileWorking = (e: EpisodeView) => (isWorking(e) ? 2500 : null);
@@ -117,7 +118,8 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
     answerAudio.current.src = url;
     answerAudio.current.play().catch(() => {}); // the words are on screen as well
   };
-  const doubt = useDoubt(episode.id, line?.id, say);
+  const { data: asked, reload: reloadAsked } = useApi<SavedDoubt[]>(guest ? null : `/api/episodes/${episode.id}/doubts`);
+  const doubt = useDoubt(episode.id, line?.id, say, reloadAsked);
   const closeDoubt = () => {
     doubt.close();
     setTyping(false);
@@ -468,6 +470,17 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
                   );
                 })}
               </ol>
+              {!!asked?.length && (
+                <Doubts
+                  doubts={asked}
+                  host={host}
+                  disabled={asking}
+                  onHear={(url) => {
+                    pause();
+                    say(url);
+                  }}
+                />
+              )}
             </section>
           )}
           <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -617,7 +630,7 @@ function Transcript({
 }
 
 /** A question asked while the tape is paused, aloud or in writing, and the host's answer. */
-function useDoubt(episodeId: string, lineId: string | undefined, say: (url: string | null) => void) {
+function useDoubt(episodeId: string, lineId: string | undefined, say: (url: string | null) => void, onAnswered: () => void) {
   const [answer, setAnswer] = useState<DoubtView | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -633,6 +646,7 @@ function useDoubt(episodeId: string, lineId: string | undefined, say: (url: stri
       const given = await api<DoubtView>("/api/doubt", { method: "POST", form });
       setAnswer(given);
       say(given.url);
+      onAnswered();
     } catch (e) {
       setProblem(messageOf(e));
     } finally {
@@ -645,6 +659,30 @@ function useDoubt(episodeId: string, lineId: string | undefined, say: (url: stri
     setProblem(null);
   };
   return { answer, busy, problem, ask, close };
+}
+
+/** What was asked before, kept with the tape so an answer can be read or heard again. */
+function Doubts({ doubts, host, disabled, onHear }: { doubts: SavedDoubt[]; host: string; disabled: boolean; onHear: (url: string) => void }) {
+  return (
+    <div className="mt-10">
+      <h2 className="display text-xl leading-normal">Your doubts</h2>
+      <ul className="mt-1">
+        {doubts.map((d) => (
+          <li key={d.id} className="border-b-[1.5px] border-rule">
+            <details>
+              <summary className="min-h-11 cursor-pointer py-2.5 font-semibold wrap-anywhere">{d.question}</summary>
+              <p className="pb-2 wrap-anywhere">{d.answer}</p>
+              {d.url && (
+                <button className="link mb-1 min-h-11" disabled={disabled} onClick={() => onHear(d.url!)}>
+                  Hear {host}&apos;s answer
+                </button>
+              )}
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 const PREPARING = "Preparing the file…";
@@ -707,7 +745,8 @@ function Remember({ episode, lines, guest }: { episode: EpisodeView; lines: Line
         </p>
       )}
       {!guest && (
-        <div className="mt-4">
+        <div className="mt-3 space-y-3">
+          <Reminder chapterId={episode.chapter.id} />
           <TimeTravel days={[1]} />
         </div>
       )}
