@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { fetchArticle } from "@/lib/article";
-import { ApiError, checkDailyLimits, currentUser, route } from "@/lib/api";
+import { ApiError, currentUser, route, spend } from "@/lib/api";
 import { parseChapter, usableText } from "@/lib/chapters";
 import { MAX_FILE_BYTES, MAX_PHOTOS, SOURCE_CODES } from "@/lib/config";
 import { db, rows, type Chapter } from "@/lib/db";
@@ -33,7 +33,7 @@ const EXTENSION = { [PDF]: "pdf", "image/jpeg": "jpg", "image/png": "png" };
 export const POST = route(async (request: Request) => {
   const user = await currentUser();
   const input = Upload.parse(await request.json());
-  await checkDailyLimits("chapters", user);
+  await spend("chapters");
   const create = (values: Partial<Chapter>) =>
     rows<Chapter>(db().from("chapters").insert({ user_id: user, ...values }).select().single());
   const done = (chapter: Chapter) => Response.json({ id: chapter.id }, { status: 201 });

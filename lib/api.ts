@@ -84,28 +84,21 @@ export function recordingFrom(form: FormData): Blob {
   return audio;
 }
 
-/** The live demo runs on one person's Sarvam credits, so new work is capped per day. */
-export async function checkDailyLimits(kind: "chapters" | "episodes", user: string) {
-  const since = addDays(new Date(), -1).toISOString();
-  const count = async (query: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
-    const { count, error } = await query;
-    if (error) throw new Error(`Database: ${error.message}`);
-    return count ?? 0;
-  };
-  const head = { count: "exact", head: true } as const;
-  const [mine, everyone] = await Promise.all(
-    kind === "chapters"
-      ? [
-          count(db().from("chapters").select("id", head).eq("user_id", user).gte("created_at", since)),
-          count(db().from("chapters").select("id", head).gte("created_at", since)),
-        ]
-      : [
-          count(db().from("episodes").select("id, chapters!inner(user_id)", head).eq("chapters.user_id", user).gte("created_at", since)),
-          count(db().from("episodes").select("id", head).gte("created_at", since)),
-        ],
+/** How much of each thing one listener, and everyone together, gets for each episode in the daily limit. */
+const SHARES = {
+  episodes: { mine: 1, everyone: 1 },
+  chapters: { mine: 3, everyone: 3 },
+  doubts: { mine: 2, everyone: 3 },
+  answers: { mine: 4, everyone: 6 },
+};
+
+/** The live demo runs on one person's Sarvam credits, so paid work is capped per day. Call this just before spending. */
+export async function spend(kind: keyof typeof SHARES) {
+  const mine = Number(process.env.DAILY_LIMIT_PER_USER ?? 10) * SHARES[kind].mine;
+  const everyone = Number(process.env.DAILY_LIMIT_TOTAL ?? 30) * SHARES[kind].everyone;
+  const verdict = await rows<string>(
+    db().rpc("spend", { p_kind: kind, p_user: await currentUser(), p_mine: mine, p_everyone: everyone }),
   );
-  const perUser = Number(process.env.DAILY_LIMIT_PER_USER ?? 10) * (kind === "chapters" ? 3 : 1);
-  const total = Number(process.env.DAILY_LIMIT_TOTAL ?? 150) * (kind === "chapters" ? 3 : 1);
-  if (mine >= perUser) throw new ApiError(429, `You've reached today's limit of ${perUser} ${kind}. Come back tomorrow.`);
-  if (everyone >= total) throw new ApiError(429, "Kitaab FM has reached today's limit. Come back tomorrow.");
+  if (verdict === "mine") throw new ApiError(429, `You've reached today's limit of ${mine} ${kind}. Come back tomorrow.`);
+  if (verdict !== "ok") throw new ApiError(429, "Kitaab FM has reached today's limit. Come back tomorrow.");
 }

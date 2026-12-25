@@ -1,4 +1,4 @@
-import { ApiError, ownEpisode, recordingFrom, route } from "@/lib/api";
+import { ApiError, ownEpisode, recordingFrom, route, spend } from "@/lib/api";
 import { languageOf, styleOf } from "@/lib/config";
 import { db, rows, saveAudio, signAudio, type Line } from "@/lib/db";
 import { DoubtAnswer, doubtPrompt } from "@/lib/prompts/doubt";
@@ -20,6 +20,7 @@ export const POST = route(async (request: Request) => {
     ? await rows<Line | null>(db().from("lines").select().eq("id", lineId).eq("episode_id", episode.id).maybeSingle())
     : null;
 
+  await spend("doubts");
   const question = await transcribe(audio, keytermsFrom(line?.text ?? "", ...(episode.outline_json?.ideas ?? []).map((i) => i.title)));
   if (!question) throw new ApiError(422, "We couldn't hear any words. Hold the button and try again.");
   const { answer, in_chapter } = await chatJson(

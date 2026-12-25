@@ -132,6 +132,7 @@ export function speakable(text: string): string {
   return text
     .replace(/[[(（][^\])）]{0,40}\b(laugh|smil|sigh|paus|chuckl|music|excited|nod)\w*[^\])）]{0,40}[\])）]/gi, "")
     .replace(/[*_`#]+/g, "")
+    .replace(/\s*(?:->|→)\s*/g, " to ") // Bulbul can't say an arrow
     .replace(/\s+/g, " ")
     .trim();
 }

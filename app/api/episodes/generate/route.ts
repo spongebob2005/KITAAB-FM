@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { ApiError, checkDailyLimits, currentUser, ownChapter, route } from "@/lib/api";
+import { ApiError, ownChapter, route, spend } from "@/lib/api";
 import { LANGUAGE_IDS, STYLE_IDS } from "@/lib/config";
 import { db, rows } from "@/lib/db";
 import { runEpisode } from "@/lib/pipeline";
@@ -19,7 +19,7 @@ export const POST = route(async (request: Request) => {
   const { chapterId, ...choices } = Choices.parse(await request.json());
   const chapter = await ownChapter(chapterId);
   if (chapter.status !== "ready") throw new ApiError(409, "This chapter is still being read.");
-  await checkDailyLimits("episodes", await currentUser());
+  await spend("episodes");
   const { id } = await rows<{ id: string }>(
     db().from("episodes").insert({ chapter_id: chapter.id, ...choices }).select("id").single(),
   );

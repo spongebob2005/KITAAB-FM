@@ -5,7 +5,7 @@ import { z } from "zod";
 import { STYLES } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
 import { limiter } from "@/lib/pool";
-import { Outline, Segment } from "@/lib/prompts/podcast";
+import { Outline, Segment, checkSegment, segmentPrompt } from "@/lib/prompts/podcast";
 import { parse, schemaFor, skeleton } from "@/lib/sarvam/llm";
 import { addDays, recallStatus, schedule, whenDue } from "@/lib/srs";
 import { fixGender, mergeTurns, pagesToText, speakable, tableToText, toPassages, toSections, wordCount } from "@/lib/text";
@@ -211,7 +211,41 @@ it("gives every pair of hosts two clearly different voices", () => {
   }
 });
 
-it("keeps the first migration identical to schema.sql", () => {
-  const [first] = readdirSync("supabase/migrations").sort();
-  expect(readFileSync(`supabase/migrations/${first}`, "utf8")).toBe(readFileSync("supabase/schema.sql", "utf8"));
+it("keeps schema.sql identical to the migrations put together", () => {
+  const migrations = readdirSync("supabase/migrations").sort();
+  const all = migrations.map((file) => readFileSync(`supabase/migrations/${file}`, "utf8")).join("\n");
+  expect(readFileSync("supabase/schema.sql", "utf8")).toBe(all);
+});
+
+describe("segmentPrompt", () => {
+  const outline = {
+    title: "Keys",
+    ideas: ["One", "Two"].map((title) => ({ title, summary: "s", example: "e", passages: [0] })),
+    recap: ["a", "b", "c"],
+  };
+  const write = (language: string, index: number) =>
+    segmentPrompt({ outline, index, passages: ["p"], style: "classroom", language, minutes: 5 });
+  it("gives Marathi grammar without phrases the hosts could repeat", () => {
+    const { system } = write("marathi", 0);
+    expect(system).toContain("masculine forms, with verb endings as in मी पोहतो");
+    expect(system).not.toContain("विचार करत");
+  });
+  it("never leaves an arrow for the voice to read", () => {
+    expect(speakable("RollNo -> HostelName → WardenPhone असा chain")).toBe("RollNo to HostelName to WardenPhone असा chain");
+  });
+  it("puts arrows from the source into words", () => {
+    const { user } = segmentPrompt({ outline, index: 0, passages: ["RollNo -> Name"], style: "classroom", language: "marathi", minutes: 5 });
+    expect(user).toContain("RollNo leads to Name");
+  });
+  it("sends back a script that copies the tone sample", () => {
+    const script = (text: string) => ({
+      lines: ["A", "B", "A", "B"].map((speaker, i) => ({ speaker: speaker as "A" | "B", text: i === 2 ? text : `Line ${i}` })),
+    });
+    expect(checkSegment(script("बघ, pressure cooker मध्ये पाणी शंभर degree ला उकळत नाही, म्हणून डाळ शिजते."))).toContain("copied");
+    expect(checkSegment(script("बघ, pressure cooker मध्ये भात लवकर होतो."))).toBeNull();
+  });
+  it("says goodbye only at the end", () => {
+    expect(write("marathi", 1).user).toContain("warm goodbye");
+    expect(write("marathi", 0).user).not.toContain("warm goodbye");
+  });
 });

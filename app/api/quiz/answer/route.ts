@@ -1,4 +1,4 @@
-import { ApiError, currentTime, ownChapter, recordingFrom, route } from "@/lib/api";
+import { ApiError, currentTime, ownChapter, recordingFrom, route, spend } from "@/lib/api";
 import { languageOf } from "@/lib/config";
 import { db, rows, saveAudio, signAudio, type Attempt, type QuizItem } from "@/lib/db";
 import { gradeAnswer } from "@/lib/quiz";
@@ -22,6 +22,7 @@ export const POST = route(async (request: Request) => {
   const now = await currentTime();
   if (new Date(item.next_due) > now) throw new ApiError(409, "You've already answered this one. It will come back later.");
 
+  await spend("answers");
   const transcript = await transcribe(audio, keytermsFrom(item.question, ...item.key_points));
   if (!transcript) throw new ApiError(422, "We couldn't hear any words. Hold the button and try again.");
   const { score, confidence, feedback } = await gradeAnswer(item, transcript);

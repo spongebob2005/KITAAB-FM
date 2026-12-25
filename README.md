@@ -91,7 +91,7 @@ Optional settings, also in `.env.local`:
 | `SARVAM_MAX_TOKENS` | 4096 | Longest 105B reply. Raise it on a bigger Sarvam plan |
 | `SARVAM_TTS_CONCURRENCY` | 4 | Clips recorded at once |
 | `DAILY_LIMIT_PER_USER` | 10 | Episodes per listener per day |
-| `DAILY_LIMIT_TOTAL` | 150 | Episodes per day across everyone |
+| `DAILY_LIMIT_TOTAL` | 30 | Episodes per day across everyone. Chapters, doubts and quiz answers have limits in proportion |
 
 ### Without a Sarvam key
 
