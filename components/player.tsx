@@ -7,6 +7,7 @@ import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
 import { BackIcon, CheckIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
 import { Share } from "@/components/share";
 import { TimeTravel } from "@/components/time-travel";
+import { TypeForm } from "@/components/type-form";
 import { lengthOf, usePlayer } from "@/components/use-player";
 import { api, glideTo, isGliding, messageOf, seenTapes, useApi } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
@@ -33,8 +34,8 @@ function withoutGaps(episode: EpisodeView | undefined): LineView[] {
   return gap < 0 ? episode.lines : episode.lines.filter((l) => l.idea < gap);
 }
 
-/** `guest` is someone listening through a shared link: they can play and read along, and nothing else. */
-export function Player({ id, guest = false }: { id: string; guest?: boolean }) {
+/** `part` opens the tape at one of its ideas. `guest` is someone listening through a shared link: they can play and read along, and nothing else. */
+export function Player({ id, guest = false, part }: { id: string; guest?: boolean; part?: number }) {
   const { data: episode, error, reload } = useApi<EpisodeView>(`/api/${guest ? "listen" : "episodes"}/${id}`, whileWorking);
   if (!episode) {
     const tape = seenTapes.get(id);
@@ -80,13 +81,14 @@ export function Player({ id, guest = false }: { id: string; guest?: boolean }) {
       </Deck>
     );
   }
-  return <Episode episode={episode} reload={reload} guest={guest} />;
+  return <Episode episode={episode} reload={reload} guest={guest} part={part} />;
 }
 
-function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () => void; guest: boolean }) {
+function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reload: () => void; guest: boolean; part?: number }) {
   const working = isWorking(episode);
   const lines = useMemo(() => withoutGaps(episode), [episode]);
-  const player = usePlayer(episode.id, lines, working, reload);
+  const partStart = part === undefined ? -1 : lines.findIndex((l) => l.idea === part);
+  const player = usePlayer(episode.id, lines, working, reload, partStart < 0 ? undefined : partStart);
   const { hosts } = styleOf(episode.style);
   const { line } = player;
   const deck = useRef<HTMLDivElement>(null);
@@ -116,9 +118,14 @@ function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () 
     answerAudio.current.play().catch(() => {}); // the words are on screen as well
   };
   const doubt = useDoubt(episode.id, line?.id, say);
+  const closeDoubt = () => {
+    doubt.close();
+    setTyping(false);
+  };
+  const [typing, setTyping] = useState(false);
   const talk = useHoldToTalk({
     onStart: () => {
-      doubt.close();
+      closeDoubt();
       pause();
       if (deck.current) glideTo(deck.current, "start");
     },
@@ -126,11 +133,11 @@ function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () 
   });
   const asking = talk.phase !== "idle" || doubt.busy;
   const play = () => {
-    doubt.close();
+    closeDoubt();
     player.play();
   };
   const step = (to: number) => {
-    doubt.close();
+    closeDoubt();
     goTo(to);
   };
   useEffect(() => {
@@ -169,18 +176,25 @@ function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () 
   const status =
     player.problem ??
     talk.problem ??
-    (asking || doubt.answer || doubt.problem || !line ? (
+    (asking || typing || doubt.answer || doubt.problem || !line ? (
       ""
     ) : player.waiting ? (
       "Recording the next line…"
     ) : working ? (
       <Progress episode={episode} />
+    ) : partStart >= 0 && idea === part && !player.ended ? (
+      <>
+        This is the part to hear again.{" "}
+        <Link className="link" href={`/quiz/${episode.chapter.id}`}>
+          Back to the quiz
+        </Link>
+      </>
     ) : player.resumed ? (
       "This is where you left off."
     ) : player.ended || guest ? (
       ""
     ) : (
-      "Lost? Press Ask and say what's confusing."
+      "Lost? Press Ask."
     ));
   const nextRate = RATES[(RATES.indexOf(player.rate) + 1) % RATES.length];
   const speed = { onClick: () => player.setRate(nextRate), "aria-label": `Speed ${player.rate}x. Change to ${nextRate}x`, title: "Change the speed" };
@@ -196,6 +210,17 @@ function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () 
         </p>
         {!doubt.busy && <VoiceMeter stream={talk.stream} />}
       </>
+    );
+  else if (typing)
+    display = (
+      <TypeForm
+        label={`Ask ${host} about the part you just heard`}
+        onSend={(text) => {
+          setTyping(false);
+          void doubt.ask(text);
+        }}
+        onCancel={() => setTyping(false)}
+      />
     );
   else if (doubt.answer || doubt.problem)
     display = (
@@ -346,9 +371,22 @@ function Episode({ episode, reload, guest }: { episode: EpisodeView; reload: () 
           {display}
         </div>
         <div className="mt-auto pt-3">
-          <p role="status" className="min-h-6 text-sm font-semibold">
-            {status}
-          </p>
+          <div className="flex min-h-6 flex-wrap items-baseline gap-x-3 text-sm font-semibold">
+            <p role="status">{status}</p>
+            {canPlay && !guest && !asking && !typing && !doubt.answer && !player.ended && (
+              <button
+                className="link min-h-6"
+                onClick={() => {
+                  pause();
+                  doubt.close();
+                  talk.clearProblem();
+                  setTyping(true);
+                }}
+              >
+                Type a doubt
+              </button>
+            )}
+          </div>
           <div className="mt-1 flex items-center gap-3">
             <Counter value={(player.positionMs / 1000) * 2.3} />
             {tracks.length > 0 && (
@@ -578,16 +616,17 @@ function Transcript({
   );
 }
 
-/** A question asked aloud while the tape is paused, and the host's answer. */
+/** A question asked while the tape is paused, aloud or in writing, and the host's answer. */
 function useDoubt(episodeId: string, lineId: string | undefined, say: (url: string | null) => void) {
   const [answer, setAnswer] = useState<DoubtView | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  async function ask(recording: Blob) {
+  async function ask(said: Blob | string) {
     setBusy(true);
     const form = new FormData();
-    form.set("audio", recording, "doubt");
+    if (typeof said === "string") form.set("text", said);
+    else form.set("audio", said, "doubt");
     form.set("episodeId", episodeId);
     if (lineId) form.set("lineId", lineId);
     try {

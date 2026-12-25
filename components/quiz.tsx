@@ -5,6 +5,7 @@ import { Cassette } from "@/components/cassette";
 import { Deck } from "@/components/deck";
 import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
 import { TimeTravel } from "@/components/time-travel";
+import { TypeForm } from "@/components/type-form";
 import { api, messageOf, useApi, useDaysAhead } from "@/lib/client";
 import { languageOf } from "@/lib/config";
 import { addDays, whenDue } from "@/lib/srs";
@@ -159,7 +160,14 @@ export function Quiz({ chapterId }: { chapterId: string }) {
                   <span className={`w-20 shrink-0 font-bold ${score === 2 ? "" : "text-rani"}`}>
                     {score === undefined ? "Skipped" : SHORT[score]}
                   </span>
-                  <span className="min-w-0 wrap-anywhere">{q.question}</span>
+                  <span className="min-w-0 wrap-anywhere">
+                    {q.question}
+                    {score !== 2 && q.part && (
+                      <span className="block">
+                        <HearAgain part={q.part} about={q.question} />
+                      </span>
+                    )}
+                  </span>
                 </li>
               );
             })}
@@ -186,6 +194,12 @@ const Scores = ({ scores, step }: { scores: (number | undefined)[]; step?: numbe
       </span>
     ))}
   </span>
+);
+
+const HearAgain = ({ part, about }: { part: NonNullable<QuizView["questions"][number]["part"]>; about: string }) => (
+  <Link className="link inline-flex min-h-11 items-center" href={`/episode/${part.episodeId}?part=${part.index}`}>
+    Hear this part again<span className="sr-only">: {about}</span>
+  </Link>
 );
 
 const Place = ({ step, scores }: { step: number; scores: (number | undefined)[] }) => (
@@ -263,6 +277,7 @@ function Question({
   const [answer, setAnswer] = useState<AnswerView | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -275,10 +290,11 @@ function Question({
       setBusy(false);
     }
   }
-  const send = (recording: Blob) =>
+  const send = (said: Blob | string) =>
     run(async () => {
       const form = new FormData();
-      form.set("audio", recording, "answer");
+      if (typeof said === "string") form.set("text", said);
+      else form.set("audio", said, "answer");
       form.set("itemId", question.id);
       const graded = await api<AnswerView>("/api/quiz/answer", { method: "POST", form });
       setAnswer(graded);
@@ -295,6 +311,7 @@ function Question({
   const talk = useHoldToTalk({
     onStart: () => {
       setProblem(null);
+      setTyping(false);
       say(null);
     },
     onRecorded: (recording) => void send(recording),
@@ -338,6 +355,17 @@ function Question({
         </FocusedHeading>
         {talk.phase === "recording" ? (
           <VoiceMeter stream={talk.stream} />
+        ) : typing ? (
+          <div className="mt-3">
+            <TypeForm
+              label="Your answer"
+              onSend={(text) => {
+                setTyping(false);
+                void send(text);
+              }}
+              onCancel={() => setTyping(false)}
+            />
+          </div>
         ) : (
           !trouble && (
             <p role="status" className="mt-3 text-soft">
@@ -345,7 +373,20 @@ function Question({
             </p>
           )
         )}
-        {trouble}
+        {!typing && trouble}
+        {!typing && !busy && talk.phase === "idle" && !problem?.includes("already answered") && (
+          <button
+            className="link mt-1 min-h-11"
+            onClick={() => {
+              setProblem(null);
+              talk.clearProblem();
+              say(null);
+              setTyping(true);
+            }}
+          >
+            Type your answer
+          </button>
+        )}
       </TapeDeck>
     );
   return (
@@ -378,7 +419,7 @@ function Question({
         <h2 className="max-w-3xl text-xl leading-snug font-bold wrap-anywhere">{question.question}</h2>
         <dl className="mt-6 grid gap-x-14 gap-y-6 md:grid-cols-2">
           <div>
-            <dt className="font-bold">You said</dt>
+            <dt className="font-bold">Your answer</dt>
             <dd className="mt-1 font-hand text-xl leading-normal font-bold text-pen wrap-anywhere">{answer.transcript}</dd>
           </div>
           <div>
@@ -389,6 +430,12 @@ function Question({
                   <li key={k}>{k}</li>
                 ))}
               </ul>
+              {answer.score < 2 && question.part && (
+                <p className="mt-2">
+                  <HearAgain part={question.part} about={question.question} />
+                  {!last && <span className="block text-soft">Your place in the quiz is kept.</span>}
+                </p>
+              )}
             </dd>
           </div>
         </dl>

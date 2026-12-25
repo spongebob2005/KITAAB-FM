@@ -86,6 +86,7 @@ export function useHoldToTalk({ onStart, onRecorded }: { onStart?: () => void; o
   return {
     phase,
     problem,
+    clearProblem: () => setProblem(null),
     stream,
     share: recording ? seconds / MAX_RECORDING_SECONDS : 0,
     keyProps: {

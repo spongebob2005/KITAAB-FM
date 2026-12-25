@@ -1,4 +1,4 @@
-import { ApiError, formFrom, ownEpisode, recordingFrom, route, spend } from "@/lib/api";
+import { ApiError, formFrom, ownEpisode, recordingFrom, route, spend, typedFrom } from "@/lib/api";
 import { languageOf, styleOf } from "@/lib/config";
 import { db, rows, saveAudio, signAudio, type Line } from "@/lib/db";
 import { DoubtAnswer, doubtPrompt } from "@/lib/prompts/doubt";
@@ -10,10 +10,11 @@ import type { DoubtView } from "@/lib/views";
 
 export const maxDuration = 120;
 
-/** Spoken doubt -> Saaras -> 105B, answering only from the chapter -> the host's voice. */
+/** Spoken or typed doubt -> Saaras -> 105B, answering only from the chapter -> the host's voice. */
 export const POST = route(async (request: Request) => {
   const form = await formFrom(request);
-  const audio = recordingFrom(form);
+  const typed = typedFrom(form);
+  const audio = typed === null ? recordingFrom(form) : null;
   const { episode, chapter } = await ownEpisode(String(form.get("episodeId")));
   const lineId = String(form.get("lineId") ?? "");
   const line = UUID.test(lineId)
@@ -21,7 +22,8 @@ export const POST = route(async (request: Request) => {
     : null;
 
   await spend("doubts");
-  const question = await transcribe(audio, keytermsFrom(line?.text ?? "", ...(episode.outline_json?.ideas ?? []).map((i) => i.title)));
+  const question =
+    typed ?? (await transcribe(audio!, keytermsFrom(line?.text ?? "", ...(episode.outline_json?.ideas ?? []).map((i) => i.title))));
   if (!question) throw new ApiError(422, "We couldn't hear any words. Hold the button and try again.");
   const { answer, in_chapter } = await chatJson(
     "doubt",

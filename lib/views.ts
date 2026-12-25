@@ -35,7 +35,8 @@ export type QuizView = {
   total: number;
   dueCount: number;
   nextDue: string | null;
-  questions: { id: string; idea: string; question: string; url: string | null }[];
+  /** `part` is where the tape explains the answer. */
+  questions: { id: string; idea: string; question: string; url: string | null; part: { episodeId: string; index: number } | null }[];
 };
 export type AnswerView = {
   attemptId: string;

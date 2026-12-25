@@ -109,4 +109,6 @@ export const MIN_CHAPTER_CHARS = 300;
 export const MAX_CHAPTER_CHARS = 120_000;
 /** Saaras accepts 30 seconds per request; stop a little early. */
 export const MAX_RECORDING_SECONDS = 28;
+/** Longest typed doubt or answer: about what fits in a recording. */
+export const MAX_TYPED = 600;
 export const QUIZ_SIZE = 5;

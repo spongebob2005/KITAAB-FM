@@ -41,7 +41,8 @@ export function Deck({
   const bed = useRef<HTMLDivElement>(null);
   const bedSeen = useOnScreen(bed);
   return (
-    <div className="page pb-10 sm:pb-14">
+    // With nothing below the deck, a phone's keys would cover the end of it.
+    <div className="page pb-10 sm:pb-14 max-md:last:pb-32">
       <Ground color={color} />
       <div ref={ref} data-deck className="deck">
         <div className="grid gap-x-9 gap-y-4 md:grid-cols-[minmax(0,1.06fr)_minmax(0,1fr)]">

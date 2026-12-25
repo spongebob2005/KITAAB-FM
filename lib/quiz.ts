@@ -40,6 +40,21 @@ async function writeQuiz(input: QuizInput): Promise<void> {
   await rows(db().from("quiz_items").upsert(items, { onConflict: "chapter_id,idx", ignoreDuplicates: true }));
 }
 
+type Part = { episodeId: string; index: number; source: string };
+/** Where each idea of a chapter is explained: the tape, the part of it, and the passages it came from. */
+export async function partsOf(chapterId: string): Promise<Map<string, Part>> {
+  const episodes = await rows<Pick<Episode, "id" | "outline_json">[]>(
+    db().from("episodes").select("id, outline_json").eq("chapter_id", chapterId).eq("status", "ready").order("created_at"),
+  );
+  const parts = new Map<string, Part>();
+  // Questions name an idea by its title. The oldest tape comes first, because the questions were written from it.
+  for (const { id, outline_json: outline } of episodes)
+    outline?.ideas.forEach((idea, index) => {
+      if (!parts.has(idea.title)) parts.set(idea.title, { episodeId: id, index, source: outline.sources?.[index]?.join("\n\n") ?? "" });
+    });
+  return parts;
+}
+
 /** Path of the clip in which the host asks this question, made the first time it's needed. */
 export async function questionAudio(item: QuizItem): Promise<string | null> {
   if (item.audio_url) return item.audio_url;
@@ -57,7 +72,7 @@ export async function questionAudio(item: QuizItem): Promise<string | null> {
 }
 
 /** Prism decides the score; 105B explains it. If Prism is unavailable, 105B does both. */
-export async function gradeAnswer(item: QuizItem, answer: string) {
+export async function gradeAnswer(item: QuizItem, answer: string, source?: string) {
   const verdict = await judge({ question: item.question, keyPoints: item.key_points, answer }).catch((error) => {
     console.error("Prism unavailable, grading with 105B only:", error);
     return null;
@@ -65,7 +80,7 @@ export async function gradeAnswer(item: QuizItem, answer: string) {
   const grade = await chatJson(
     "grade",
     Grade,
-    gradePrompt({ question: item.question, keyPoints: item.key_points, answer, language: item.language, score: verdict?.score }),
+    gradePrompt({ question: item.question, keyPoints: item.key_points, answer, language: item.language, score: verdict?.score, source }),
     { temperature: 0.3, check: checkGrade },
   );
   return {

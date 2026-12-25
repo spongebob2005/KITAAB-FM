@@ -26,14 +26,15 @@ export const lengthOf = (l: LineView) => l.durationMs ?? l.text.length * MS_PER_
 /**
  * Plays one clip per line, back to back. The next clips are fetched ahead so turns
  * follow without a gap, and if a clip isn't recorded yet, playback waits for it.
- * It opens at the line where the listener last stopped, at the speed they last chose.
+ * It opens at `startAt`, or else at the line where the listener last stopped, at the speed they last chose.
  */
-export function usePlayer(episodeId: string, lines: LineView[], stillGrowing: boolean, refresh: () => void) {
+export function usePlayer(episodeId: string, lines: LineView[], stillGrowing: boolean, refresh: () => void, startAt?: number) {
   const audio = useRef<HTMLAudioElement>(null);
   const loaded = useRef<string | null>(null);
   const seekTo = useRef(0);
   const cache = useRef(new Map<string, string>());
   const [leftOff] = useState(() => {
+    if (startAt !== undefined) return startAt;
     const place = recall(placeKey(episodeId));
     return lines[place]?.url ? place : 0;
   });
@@ -133,7 +134,7 @@ export function usePlayer(episodeId: string, lines: LineView[], stillGrowing: bo
     playing: playing && !ended,
     ended,
     waiting: playing && !hasClip && !ended,
-    resumed: leftOff > 0 && !touched,
+    resumed: startAt === undefined && leftOff > 0 && !touched,
     rate,
     setRate,
     problem,

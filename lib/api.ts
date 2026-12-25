@@ -2,10 +2,12 @@ import "server-only";
 import { SarvamAIError } from "sarvamai";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { MAX_TYPED } from "./config";
 import { db, rows, type Chapter, type Episode } from "./db";
 import { DAYS_COOKIE, MAX_TRAVEL_DAYS, USER_COOKIE, UUID } from "./session";
 import { UnusableReply } from "./sarvam/llm";
 import { addDays } from "./srs";
+import { tidy } from "./text";
 
 /** An error whose message is safe and useful to show the listener. */
 export class ApiError extends Error {
@@ -89,6 +91,16 @@ export function recordingFrom(form: FormData): Blob {
   if (!(audio instanceof Blob) || audio.size < 1000) throw new ApiError(422, "That was too short to hear. Hold the button while you speak.");
   if (audio.size > 4_000_000) throw new ApiError(413, "That recording is too long. Keep it under 30 seconds.");
   return audio;
+}
+
+/** What the listener typed instead of speaking, or null when they sent a recording. */
+export function typedFrom(form: FormData): string | null {
+  const text = form.get("text");
+  if (typeof text !== "string") return null;
+  const typed = tidy(text);
+  if (!typed) throw new ApiError(422, "Write something first.");
+  if (typed.length > MAX_TYPED) throw new ApiError(422, `Keep it under ${MAX_TYPED} characters.`);
+  return typed;
 }
 
 /** How much of each thing one listener, and everyone together, gets for each episode in the daily limit. */
