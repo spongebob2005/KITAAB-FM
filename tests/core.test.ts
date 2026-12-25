@@ -80,6 +80,15 @@ describe("pagesToText", () => {
     expect(text).toContain("Body of page a.");
     expect(text).toContain("More on page c.");
   });
+  it("leaves out picture descriptions and the bibliography, but keeps captions", () => {
+    const blocks = [
+      { text: "The image shows a building with a red roof.", layout_tag: "image", reading_order: 1 },
+      { text: "Rani ki Vav, Patan", layout_tag: "image-caption", reading_order: 2 },
+      { text: "A stepwell has steps.", layout_tag: "paragraph", reading_order: 3 },
+      { text: "1. Livingston, M. (2002). Steps to Water.", layout_tag: "reference", reading_order: 4 },
+    ];
+    expect(pagesToText([{ blocks }])).toBe("Rani ki Vav, Patan\n\nA stepwell has steps.");
+  });
   it("keeps numbered headings that open every page", () => {
     const pages = [1, 2, 3].map((n) => ({
       blocks: [
@@ -245,7 +254,7 @@ describe("segmentPrompt", () => {
     expect(checkSegment(script("बघ, pressure cooker मध्ये भात लवकर होतो."))).toBeNull();
   });
   it("says goodbye only at the end", () => {
-    expect(write("marathi", 1).user).toContain("warm goodbye");
-    expect(write("marathi", 0).user).not.toContain("warm goodbye");
+    expect(write("marathi", 1).user).toContain("signs off");
+    expect(write("marathi", 0).user).not.toContain("signs off");
   });
 });

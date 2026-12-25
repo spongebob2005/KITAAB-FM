@@ -4,6 +4,8 @@ export type Block = { text?: string; layout_tag?: string; reading_order?: number
 export type Page = { page_num?: number; blocks?: Block[] };
 
 const FURNITURE = /^(page[-_ ]?)?(header|footer|number)$|^page[-_ ]?(header|footer|number)$/i;
+/** Document AI describes pictures in its own words and tags the bibliography. Neither is the chapter. */
+const NOT_CHAPTER = /^(image|figure|picture|reference)$/i;
 const PAGE_NUMBER = /^\W*(page\s*)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?\W*$/i;
 const HEADING = /title|heading/i;
 
@@ -32,7 +34,10 @@ export function pagesToText(pages: Page[]): string {
   const ordered = pages.map((p) => {
     const blocks = [...(p.blocks ?? [])]
       .sort((a, b) => (a.reading_order ?? 0) - (b.reading_order ?? 0))
-      .filter((b) => b.text?.trim() && !FURNITURE.test(b.layout_tag ?? "") && !PAGE_NUMBER.test(b.text));
+      .filter((b) => {
+        const tag = b.layout_tag ?? "";
+        return b.text?.trim() && !FURNITURE.test(tag) && !NOT_CHAPTER.test(tag) && !PAGE_NUMBER.test(b.text);
+      });
     // A short line opening or closing several pages is a running title the layout model missed.
     const edges = new Set([blocks[0], blocks.at(-1)].map(runningKey));
     for (const e of edges) if (e) edgeCounts.set(e, (edgeCounts.get(e) ?? 0) + 1);

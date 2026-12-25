@@ -115,7 +115,7 @@ export function segmentPrompt(input: {
       ? `This opens the episode. ${A.name} welcomes listeners to Kitaab FM in one line, and both hosts say what today's chapter is about before starting.`
       : `The episode is already running and the hosts just finished "${outline.ideas[index - 1].title}". Move on naturally. No greeting and no introductions.`,
     last
-      ? `This closes the episode. After the idea, the hosts take turns recalling these recap points in their own words, one short line per point. Then A reminds listeners that a short quiz comes tomorrow and says a warm goodbye in the very last line. The recap: ${outline.recap.join(" / ")}`
+      ? `This closes the episode. After the idea, the hosts take turns recalling these recap points in their own words, one short line per point. Then A reminds listeners that a short quiz comes tomorrow and signs off in the very last line, the way radio hosts really do in this language. The recap: ${outline.recap.join(" / ")}`
       : `Don't wrap up or say goodbye. "${outline.ideas[index + 1].title}" comes next, so don't start explaining it.`,
   ].join("\n");
 
