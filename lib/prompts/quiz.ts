@@ -57,7 +57,7 @@ Feedback is spoken aloud to the listener, in at most 2 short sentences:
 - Score 0: give the right idea simply and kindly. Don't call the answer close, and don't scold. If they said they don't remember, tell them that's fine first.
 ${
     input.source
-      ? `If the answer also says something the source contradicts, even beside a right answer, end with one more short sentence that corrects it. Correct only what the source clearly settles. Never mention "the source"; say "chapter".
+      ? `If the answer also says something the source contradicts, even beside a right answer, end with one more short sentence that corrects it. Correct only what the source clearly settles. If the source says nothing about a claim, don't comment on it, and never say the chapter mentions something it doesn't. Never mention "the source"; say "chapter".
 `
       : ""
   }Talk to them as a friend, with the informal "you" (तुम in Hindi, तू in Marathi).

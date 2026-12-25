@@ -22,5 +22,6 @@ it("checks an answer's other claims only when there is a source to check them ag
   expect(gradePrompt(input).system).not.toContain("contradicts");
   const { system, user } = gradePrompt({ ...input, source: "It does not make queries faster." });
   expect(system).toContain("contradicts");
+  expect(system).toContain("says nothing about a claim, don't comment on it");
   expect(user).toContain("It does not make queries faster.");
 });
