@@ -1,58 +1,119 @@
 @import "tailwindcss";
+@import "./tape.css";
 
 @theme {
   --color-*: initial;
-  --color-wall: #cfe5d6; /* pistachio, like a hostel corridor */
-  --color-paper: #f6fbf7;
+  --color-paper: #fbf8ec; /* tape labels and their paper inlays */
   --color-ink: #10322b; /* bottle green */
   --color-soft: #3c5a51;
-  --color-line: #9fc2ac;
-  --color-haldi: #ffc21a; /* the lit tuning dial */
-  --color-rani: #b80f52; /* needle, host A, main actions */
+  --color-line: #c3cabb;
+  --color-haldi: #ffc21a; /* the home page, the play key, whatever is chosen */
+  --color-rani: #b80f52; /* host A, main actions */
+  --color-rani-deep: #9c0a44; /* main actions, hovered */
   --color-indigo: #2b3a9e; /* host B */
+  --color-level: #ff6b8f; /* the top light on the library's level meter */
+  --color-rule: #b9c3dc; /* ruled lines on the inlay */
+  --color-record: #d3122f; /* the record key's dot */
+  --color-pen: #1b2a7a; /* ballpoint, for anything handwritten */
+  --color-shelf: #071d18; /* the edge tapes stand on */
+  --color-plastic: #e9ebe4; /* the deck */
   --color-white: #fff;
 
   /* Anek is one family drawn for every script Kitaab FM speaks. */
   --font-sans:
-    var(--anek-devanagari), var(--anek-bangla), var(--anek-tamil), var(--anek-telugu), var(--anek-kannada),
+    "Anek Devanagari", "Anek Text Fallback", var(--anek-devanagari), var(--anek-bangla), var(--anek-tamil), var(--anek-telugu), var(--anek-kannada),
     var(--anek-malayalam), var(--anek-gujarati), var(--anek-gurmukhi), var(--anek-odia), system-ui, sans-serif;
-  --ease-tune: cubic-bezier(0.3, 1.25, 0.5, 1);
+  /* Kalam writes Latin and Devanagari. Other scripts are lettered in Anek. */
+  --font-hand:
+    var(--kalam), var(--anek-bangla), var(--anek-tamil), var(--anek-telugu), var(--anek-kannada), var(--anek-malayalam), var(--anek-gujarati),
+    var(--anek-gurmukhi), var(--anek-odia), cursive;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Common system fonts resized to Anek's widths, so lines don't rewrap when Anek arrives. */
+@font-face {
+  font-family: "Anek Text Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 95.3%;
+  ascent-override: 105%;
+  descent-override: 73.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Anek Wide Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"), local("Arial");
+  font-weight: 800;
+  size-adjust: 118.5%;
+  ascent-override: 84.4%;
+  descent-override: 59%;
+  line-gap-override: 0%;
 }
 
 @layer base {
   html {
+    --shell: var(--color-rani);
+    --ring: var(--color-ink);
     color-scheme: light;
-    background: var(--color-wall);
+    background: var(--color-haldi);
     color: var(--color-ink);
+    overflow-x: clip;
+    transition: background-color 350ms var(--ease-out);
     accent-color: var(--color-rani);
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A page can ask for the paper of a tape's inlay, or the colour of the tape being played. */
+  html:has([data-ground="paper"]) {
+    background: var(--color-paper);
+  }
+  html:has([data-ground="tape"]) {
+    --ring: var(--color-white);
+    background: var(--shell);
+    color: var(--color-white);
+    /* Keep focused and scrolled-to content clear of the keys. */
+    scroll-padding-block: 1.5rem 7.5rem;
   }
   body {
     font-size: 1.0625rem;
     line-height: 1.55;
   }
+  a,
   button,
   select,
   label:has(input[type="radio"]) {
     cursor: pointer;
+    touch-action: manipulation;
   }
   button:disabled {
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 3px solid var(--color-indigo);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
   h1,
   h2 {
     text-wrap: balance;
   }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* The page's margins, widened where a notch would cover the content. */
+@utility page {
+  width: 100%;
+  max-width: 77rem;
+  margin-inline: auto;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
 }
 
 @utility display {
+  font-family: "Anek Devanagari", "Anek Wide Fallback", var(--font-sans);
   font-stretch: 125%;
   font-weight: 800;
-  line-height: 1.02;
+  line-height: 1.05;
   letter-spacing: -0.02em;
 }
 
@@ -64,25 +125,35 @@
   padding: 0.65rem 1.25rem 0.35rem; /* Anek sits high on its line */
   border-radius: 0.625rem;
   font-weight: 650;
-  touch-action: manipulation;
+  gap: 0.5rem;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: scale 150ms var(--ease-out);
+  & svg {
+    margin-top: -0.3rem; /* undoes the padding above, which is only for text */
+  }
   &:disabled {
     opacity: 0.55;
   }
   &:active:not(:disabled) {
-    transform: translateY(1px);
+    scale: 0.96;
   }
 }
 @utility btn-main {
   background: var(--color-rani);
   color: var(--color-white);
-  &:hover:not(:disabled) {
-    background: #9c0a44;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-rani-deep);
+    }
   }
 }
 @utility btn-plain {
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
-  &:hover:not(:disabled) {
-    background: rgb(16 50 43 / 0.08);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
   }
 }
 @utility field {
@@ -91,31 +162,38 @@
   padding: 0.6rem 0.75rem 0.4rem;
   border-radius: 0.5rem;
   background: var(--color-paper);
-  box-shadow: inset 0 0 0 1.5px var(--color-line);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-soft);
 }
 @utility link {
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
-  &:hover {
-    text-decoration-thickness: 3px;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 3px;
+    }
   }
 }
 
-/* The dial's printed scale: short ticks, with a taller one every fifth. */
-@utility dial-scale {
-  background-image:
-    repeating-linear-gradient(90deg, var(--color-ink) 0 2px, transparent 2px 5%),
-    repeating-linear-gradient(90deg, var(--color-ink) 0 1px, transparent 1px 1%);
-  background-size:
-    100% 100%,
-    100% 50%;
-  background-position: bottom;
-  background-repeat: no-repeat;
+/* A result arriving. Rare enough to deserve a moment. */
+@utility arrive {
+  transition:
+    opacity 300ms var(--ease-out),
+    translate 300ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   ::before,
   ::after {

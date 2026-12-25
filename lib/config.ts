@@ -2,18 +2,19 @@
 
 export type Speaker = "A" | "B";
 
+/** `color` is the tape's shell. White text is readable on every one of them. */
 export const LANGUAGES = [
-  { id: "hinglish", name: "Hinglish", native: "Hinglish", code: "hi-IN" },
-  { id: "hindi", name: "Hindi", native: "हिन्दी", code: "hi-IN" },
-  { id: "marathi", name: "Marathi", native: "मराठी", code: "mr-IN" },
-  { id: "bengali", name: "Bengali", native: "বাংলা", code: "bn-IN" },
-  { id: "tamil", name: "Tamil", native: "தமிழ்", code: "ta-IN" },
-  { id: "telugu", name: "Telugu", native: "తెలుగు", code: "te-IN" },
-  { id: "kannada", name: "Kannada", native: "ಕನ್ನಡ", code: "kn-IN" },
-  { id: "malayalam", name: "Malayalam", native: "മലയാളം", code: "ml-IN" },
-  { id: "gujarati", name: "Gujarati", native: "ગુજરાતી", code: "gu-IN" },
-  { id: "punjabi", name: "Punjabi", native: "ਪੰਜਾਬੀ", code: "pa-IN" },
-  { id: "odia", name: "Odia", native: "ଓଡ଼ିଆ", code: "od-IN" },
+  { id: "hinglish", name: "Hinglish", native: "Hinglish", code: "hi-IN", color: "#b80f52" },
+  { id: "hindi", name: "Hindi", native: "हिन्दी", code: "hi-IN", color: "#c03a0c" },
+  { id: "marathi", name: "Marathi", native: "मराठी", code: "mr-IN", color: "#7a2e8e" },
+  { id: "bengali", name: "Bengali", native: "বাংলা", code: "bn-IN", color: "#0b6e5e" },
+  { id: "tamil", name: "Tamil", native: "தமிழ்", code: "ta-IN", color: "#a01522" },
+  { id: "telugu", name: "Telugu", native: "తెలుగు", code: "te-IN", color: "#1d4e9e" },
+  { id: "kannada", name: "Kannada", native: "ಕನ್ನಡ", code: "kn-IN", color: "#875600" },
+  { id: "malayalam", name: "Malayalam", native: "മലയാളം", code: "ml-IN", color: "#1b6b34" },
+  { id: "gujarati", name: "Gujarati", native: "ગુજરાતી", code: "gu-IN", color: "#3b34a6" },
+  { id: "punjabi", name: "Punjabi", native: "ਪੰਜਾਬੀ", code: "pa-IN", color: "#0f6080" },
+  { id: "odia", name: "Odia", native: "ଓଡ଼ିଆ", code: "od-IN", color: "#6b4022" },
 ] as const;
 export type Language = (typeof LANGUAGES)[number];
 export type LanguageId = Language["id"];

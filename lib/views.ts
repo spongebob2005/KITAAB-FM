@@ -29,7 +29,7 @@ export type EpisodeView = {
 };
 export type DoubtView = { id: string; question: string; answer: string; inChapter: boolean; url: string | null };
 export type QuizView = {
-  chapter: { id: string; title: string };
+  chapter: { id: string; title: string; language: LanguageId | null };
   total: number;
   dueCount: number;
   nextDue: string | null;

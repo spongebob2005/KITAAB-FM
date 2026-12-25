@@ -1,19 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { HoldToTalk } from "@/components/hold-to-talk";
+import { Cassette } from "@/components/cassette";
+import { Deck } from "@/components/deck";
+import { TalkKey, useHoldToTalk } from "@/components/hold-to-talk";
 import { TimeTravel } from "@/components/time-travel";
 import { api, messageOf, useApi, useDaysAhead } from "@/lib/client";
+import { languageOf } from "@/lib/config";
 import { addDays, whenDue } from "@/lib/srs";
 import type { AnswerView, QuizView } from "@/lib/views";
 
+const SHORT = ["Not yet", "Partly", "Right"] as const;
 const VERDICTS = ["Not yet", "Partly right", "Right"] as const;
+const heading = "display text-[clamp(1.7rem,3.4vw,2.7rem)] leading-tight outline-none wrap-anywhere";
 
 export function Quiz({ chapterId }: { chapterId: string }) {
   const { data: quiz, error } = useApi<QuizView>(`/api/quiz/${chapterId}`);
   const ahead = useDaysAhead();
   const [step, setStep] = useState(-1); // -1 is the start screen
-  const [answers, setAnswers] = useState<AnswerView[]>([]);
+  const [answers, setAnswers] = useState<Record<string, AnswerView>>({}); // by question
   const audio = useRef<HTMLAudioElement>(null);
   const [now] = useState(() => new Date());
   const today = addDays(now, ahead);
@@ -26,53 +31,82 @@ export function Quiz({ chapterId }: { chapterId: string }) {
     audio.current.play().catch(() => {}); // the words are on screen as well
   }
 
+  const total = quiz?.questions.length ?? 0;
+  // A played tape is wound to the end. Each answer takes it one step back to the start.
+  const tape = {
+    title: quiz?.chapter.title ?? "",
+    language: quiz?.chapter.language,
+    progress: total ? 1 - Math.max(step, 0) / total : 1,
+  };
+
   let body: React.ReactNode;
   if (!quiz) {
-    body = error ? <p>{error}</p> : <p className="text-soft">Getting your questions ready</p>;
-  } else if (quiz.questions.length === 0) {
     body = (
-      <>
-        <h1 className="display text-4xl sm:text-5xl">Nothing to recall yet</h1>
-        <p className="mt-4 max-w-prose">
+      <TapeDeck tape={tape} motion={error ? undefined : "rewind"} keys={<span className="key" aria-hidden />}>
+        <h1 className={heading}>{error ? "This quiz won't open" : "Rewinding your tape"}</h1>
+        <p className="mt-3">{error ?? "Getting your questions ready."}</p>
+        {error && (
+          <Link className="btn btn-plain mt-5" href="/library">
+            Go to your library
+          </Link>
+        )}
+      </TapeDeck>
+    );
+  } else if (total === 0) {
+    body = (
+      <TapeDeck
+        tape={tape}
+        keys={
+          <Link className="key" href="/library">
+            <span className="pt-1">Go to your library</span>
+          </Link>
+        }
+      >
+        <h1 className={heading}>Nothing to recall yet</h1>
+        <p className="mt-3 wrap-anywhere">
           {quiz.nextDue
             ? `The next questions on ${quiz.chapter.title} come ${whenDue(quiz.nextDue, today)}. Waiting a little is what makes them stick.`
             : "Questions are written when an episode is made. Make one from this chapter first."}
         </p>
-        <div className="mt-6">
+        <div className="mt-5">
           <TimeTravel />
         </div>
-      </>
+      </TapeDeck>
     );
   } else if (step < 0) {
     body = (
-      <>
-        <h1 className="display text-4xl sm:text-5xl">What stayed with you?</h1>
-        <p className="mt-4 max-w-prose">
-          {quiz.questions.length} spoken {quiz.questions.length === 1 ? "question" : "questions"} on {quiz.chapter.title}. Answer out loud, in any
-          language. Your own words are fine.
+      <TapeDeck
+        tape={tape}
+        keys={
+          <button
+            className="key key-main text-lg"
+            onClick={() => {
+              setStep(0);
+              say(quiz.questions[0].url);
+            }}
+          >
+            <span className="pt-1">Start the quiz</span>
+          </button>
+        }
+      >
+        <h1 className={heading}>What stayed with you?</h1>
+        <p className="mt-3 text-lg wrap-anywhere">
+          {total} spoken {total === 1 ? "question" : "questions"} on {quiz.chapter.title}. Answer out loud, in any language. Your own words are fine.
         </p>
-        <button
-          className="btn btn-main mt-6 min-h-14 px-10 text-lg"
-          onClick={() => {
-            setStep(0);
-            say(quiz.questions[0].url);
-          }}
-        >
-          Start the quiz
-        </button>
-      </>
+      </TapeDeck>
     );
-  } else if (step < quiz.questions.length) {
+  } else if (step < total) {
     const question = quiz.questions[step];
     body = (
       <Question
         key={question.id}
+        tape={tape}
         question={question}
-        place={`Question ${step + 1} of ${quiz.questions.length}`}
+        place={`Question ${step + 1} of ${total}`}
         today={today}
-        last={step === quiz.questions.length - 1}
+        last={step === total - 1}
         say={say}
-        onAnswer={(a) => setAnswers((all) => [...all.filter((x) => x.attemptId !== a.attemptId), a])}
+        onAnswer={(a) => setAnswers((all) => ({ ...all, [question.id]: a }))}
         onNext={() => {
           setStep(step + 1);
           say(quiz.questions[step + 1]?.url ?? null);
@@ -80,40 +114,109 @@ export function Quiz({ chapterId }: { chapterId: string }) {
       />
     );
   } else {
-    const right = answers.filter((a) => a.score === 2).length;
-    const back = answers.length - right;
+    const given = Object.values(answers);
+    const right = given.filter((a) => a.score === 2).length;
+    const back = given.length - right;
     body = (
       <>
-        <h1 className="display text-4xl sm:text-5xl">
-          You remembered {right} of {answers.length}
-        </h1>
-        <p className="mt-4 max-w-prose">
-          {back === 0
-            ? "Every one of these moves further out, so you'll hear them less and less often."
-            : `${back === 1 ? "One idea comes" : `${back} ideas come`} back tomorrow. The rest return in a few days.`}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          {quiz.dueCount > quiz.questions.length && (
-            <button className="btn btn-main" onClick={() => window.location.reload()}>
-              Answer {quiz.dueCount - quiz.questions.length} more
-            </button>
-          )}
-          <Link className="btn btn-plain" href="/library">
-            Go to your library
-          </Link>
-        </div>
+        <TapeDeck
+          tape={tape}
+          motion="rewind-once"
+          keys={
+            <>
+              {quiz.dueCount > total && (
+                <button className="key key-main" onClick={() => window.location.reload()}>
+                  <span className="pt-1">Answer {quiz.dueCount - total} more</span>
+                </button>
+              )}
+              <Link className="key" href="/library">
+                <span className="pt-1">Go to your library</span>
+              </Link>
+            </>
+          }
+        >
+          <FocusedHeading>
+            You remembered {right} of {given.length}
+          </FocusedHeading>
+          <p className="mt-3 text-lg">
+            {back === 0
+              ? "Every one of these moves further out, so you'll hear them less and less often."
+              : `${back === 1 ? "One idea comes" : `${back} ideas come`} back tomorrow. The rest return in a few days.`}
+          </p>
+        </TapeDeck>
+        <Inlay>
+          <h2 className="display text-2xl leading-normal">Your answers</h2>
+          <ul className="mt-2 max-w-3xl">
+            {quiz.questions.map((q) => {
+              const score = answers[q.id]?.score;
+              return (
+                <li key={q.id} className="flex gap-4 border-b-[1.5px] border-rule pt-3 pb-2">
+                  <span className={`w-20 shrink-0 font-bold ${score === 2 ? "" : "text-rani"}`}>
+                    {score === undefined ? "Skipped" : SHORT[score]}
+                  </span>
+                  <span className="min-w-0 wrap-anywhere">{q.question}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Inlay>
       </>
     );
   }
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-10">
+    <>
       <audio ref={audio} />
       {body}
-    </div>
+    </>
+  );
+}
+
+type Tape = Pick<React.ComponentProps<typeof Cassette>, "title" | "language" | "progress">;
+
+function TapeDeck({
+  tape,
+  motion,
+  keys,
+  children,
+}: {
+  tape: Tape;
+  motion?: React.ComponentProps<typeof Cassette>["motion"];
+  keys: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Deck
+      color={tape.language ? languageOf(tape.language).color : undefined}
+      tape={<Cassette key={tape.progress} {...tape} motion={motion} />}
+      keys={keys}
+    >
+      <div className="min-h-52 md:min-h-72">{children}</div>
+    </Deck>
+  );
+}
+
+const Inlay = ({ children }: { children: React.ReactNode }) => (
+  <div className="grow bg-paper pt-[clamp(1.8rem,4vw,3.2rem)] pb-14 text-ink [--ring:var(--color-ink)] max-md:pb-32">
+    <div className="page">{children}</div>
+  </div>
+);
+
+/** The key that was pressed to get here is gone, so the new screen's heading takes the focus. */
+function FocusedHeading({ children, className = heading }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    if (ref.current && ref.current.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+  return (
+    <h1 ref={ref} tabIndex={-1} className={className}>
+      {children}
+    </h1>
   );
 }
 
 function Question({
+  tape,
   question,
   place,
   today,
@@ -122,6 +225,7 @@ function Question({
   onAnswer,
   onNext,
 }: {
+  tape: Tape;
   question: QuizView["questions"][number];
   place: string;
   today: Date;
@@ -133,11 +237,6 @@ function Question({
   const [answer, setAnswer] = useState<AnswerView | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const result = useRef<HTMLHeadingElement>(null);
-  const answered = !!answer;
-  useEffect(() => {
-    if (answered) result.current?.focus({ preventScroll: true });
-  }, [answered]);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -167,75 +266,98 @@ function Question({
       setAnswer(trusted);
       onAnswer(trusted);
     });
+  const talk = useHoldToTalk({
+    onStart: () => {
+      setProblem(null);
+      say(null);
+    },
+    onRecorded: (recording) => void send(recording),
+  });
+  const next = (
+    <button className="key key-main" disabled={busy} onClick={onNext}>
+      <span className="pt-1">{last ? "See how you did" : "Next question"}</span>
+    </button>
+  );
+  const trouble = (problem ?? talk.problem) && (
+    <p role="alert" className="mt-3 font-semibold text-rani wrap-anywhere">
+      {problem ?? talk.problem}
+    </p>
+  );
 
-  return (
-    <>
-      <p className="text-soft">{place}</p>
-      <h1 className="mt-1 text-3xl leading-snug font-bold sm:text-4xl">{question.question}</h1>
-      {question.url && !answer && (
-        <button className="link mt-3 min-h-11" onClick={() => say(question.url)}>
-          Hear it again
-        </button>
-      )}
-      {!answer ? (
-        <div className="mt-8 max-w-md">
-          <HoldToTalk label="Hold and answer" busy={busy} busyLabel="Checking your answer" onStart={() => say(null)} onRecorded={(r) => void send(r)} />
-          {problem && (
-            <div role="alert">
-              <p className="font-semibold text-rani">{problem}</p>
-              {problem.includes("already answered") && (
-                <button className="btn btn-plain mt-3" onClick={onNext}>
-                  {last ? "See how you did" : "Next question"}
+  if (!answer)
+    return (
+      <TapeDeck
+        tape={tape}
+        motion="rewind-once"
+        keys={
+          problem?.includes("already answered") ? (
+            next
+          ) : (
+            <>
+              {question.url && (
+                <button className="key" disabled={busy || talk.phase !== "idle"} onClick={() => say(question.url)}>
+                  <span className="pt-1">Hear it again</span>
                 </button>
               )}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="mt-8 space-y-5">
-          <div className={`rounded-2xl p-5 ${answer.score === 2 ? "bg-haldi" : "bg-paper"}`}>
-            <h2 ref={result} tabIndex={-1} className="display text-3xl outline-none">
-              {VERDICTS[answer.score]}
-            </h2>
-            <p className="mt-2 text-lg">{answer.feedback}</p>
-          </div>
-          <dl className="space-y-4">
-            <div>
-              <dt className="font-bold">You said</dt>
-              <dd>{answer.transcript}</dd>
-            </div>
-            <div>
-              <dt className="font-bold">A full answer covers</dt>
-              <dd>
-                <ul className="list-disc pl-5">
-                  {answer.keyPoints.map((k) => (
-                    <li key={k}>{k}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          </dl>
-          <p className="text-soft">
-            Comes back {whenDue(answer.nextDue, today)}.
-            {answer.confidence !== null && ` The grader is ${Math.round(answer.confidence * 100)}% sure of this score.`}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn btn-main px-8" disabled={busy} onClick={onNext}>
-              {last ? "See how you did" : "Next question"}
-            </button>
+              <TalkKey talk={talk} busy={busy} busyLabel="Checking your answer…">
+                Hold and answer
+              </TalkKey>
+            </>
+          )
+        }
+      >
+        <p className="font-bold text-soft">{place}</p>
+        <FocusedHeading className="mt-1 text-[clamp(1.4rem,2.6vw,2.1rem)] leading-snug font-bold outline-none wrap-anywhere">
+          {question.question}
+        </FocusedHeading>
+        {trouble}
+      </TapeDeck>
+    );
+  return (
+    <>
+      <TapeDeck
+        tape={tape}
+        keys={
+          <>
+            {next}
             {answer.score < 2 && (
-              <button className="btn btn-plain" disabled={busy} onClick={() => void override(answer)}>
-                I think I was right
+              <button className="key" disabled={busy} onClick={() => void override(answer)}>
+                <span className="pt-1">I think I was right</span>
               </button>
             )}
-          </div>
-          {problem && (
-            <p role="alert" className="font-semibold text-rani">
-              {problem}
-            </p>
-          )}
+          </>
+        }
+      >
+        <p className="font-bold text-soft">{place}</p>
+        <div className="arrive">
+          <FocusedHeading>{VERDICTS[answer.score]}</FocusedHeading>
+          <p className="mt-2 text-lg wrap-anywhere">{answer.feedback}</p>
         </div>
-      )}
+        <p className="mt-3 text-soft">
+          Comes back {whenDue(answer.nextDue, today)}.
+          {answer.confidence !== null && ` The grader is ${Math.round(answer.confidence * 100)}% sure of this score.`}
+        </p>
+        {trouble}
+      </TapeDeck>
+      <Inlay>
+        <h2 className="max-w-3xl text-xl leading-snug font-bold wrap-anywhere">{question.question}</h2>
+        <dl className="mt-6 grid gap-x-14 gap-y-6 md:grid-cols-2">
+          <div>
+            <dt className="font-bold">You said</dt>
+            <dd className="mt-1 font-hand text-xl leading-normal font-bold text-pen wrap-anywhere">{answer.transcript}</dd>
+          </div>
+          <div>
+            <dt className="font-bold">A full answer covers</dt>
+            <dd className="mt-1">
+              <ul className="list-disc space-y-1 pl-5">
+                {answer.keyPoints.map((k) => (
+                  <li key={k}>{k}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </Inlay>
     </>
   );
 }

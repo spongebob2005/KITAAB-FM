@@ -31,7 +31,8 @@ export function explain(error: unknown): { status: number; message: string } {
     return { status: 502, message: "Sarvam could not finish this request. Try again." };
   }
   if (error instanceof Error && error.message.includes("must be set")) return { status: 500, message: error.message };
-  if (error instanceof Error && error.message.startsWith("SARVAM_API_KEY")) return { status: 500, message: error.message };
+  if (error instanceof Error && error.message.startsWith("SARVAM_API_KEY"))
+    return { status: 503, message: "Kitaab FM can't make new episodes just yet. Come back soon." };
   return { status: 500, message: "Something broke on our side. Try again." };
 }
 

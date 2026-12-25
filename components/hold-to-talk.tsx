@@ -9,19 +9,7 @@ const HOLD_MS = 450;
  * Hold to talk, or tap to start and tap again to stop. Tapping also covers keyboards,
  * and the first press, when the browser interrupts to ask for the microphone.
  */
-export function HoldToTalk({
-  label,
-  busy,
-  busyLabel,
-  onStart,
-  onRecorded,
-}: {
-  label: string;
-  busy: boolean;
-  busyLabel: string;
-  onStart?: () => void;
-  onRecorded: (audio: Blob) => void;
-}) {
+export function useHoldToTalk({ onStart, onRecorded }: { onStart?: () => void; onRecorded: (audio: Blob) => void }) {
   const [phase, setPhase] = useState<"idle" | "starting" | "recording">("idle");
   const [seconds, setSeconds] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
@@ -80,7 +68,7 @@ export function HoldToTalk({
       setPhase("idle");
       setSeconds(0);
       const audio = new Blob(chunks, { type: media.mimeType });
-      if (audio.size < 1000) setProblem("That was too short to hear. Hold the button while you speak.");
+      if (audio.size < 1000) setProblem("That was too short to hear. Hold the key while you speak.");
       else onRecorded(audio);
     };
     recorder.current = media;
@@ -88,44 +76,78 @@ export function HoldToTalk({
     setPhase("recording");
   }
 
-  const stop = () => recorder.current?.state === "recording" && recorder.current.stop();
+  const stop = () => {
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  };
   const recording = phase === "recording";
+  return {
+    phase,
+    problem,
+    share: recording ? seconds / MAX_RECORDING_SECONDS : 0,
+    keyProps: {
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+      onPointerDown: (e: React.PointerEvent) => {
+        if (e.button !== 0) return;
+        if (recording) return stop();
+        pressedAt.current = Date.now();
+        void start();
+      },
+      onPointerUp: () => {
+        if (recording && Date.now() - pressedAt.current > HOLD_MS) stop();
+      },
+      onPointerCancel: stop,
+      onClick: (e: React.MouseEvent) => {
+        if (e.detail !== 0) return; // pointer presses are handled above; this is the keyboard
+        if (recording) stop();
+        else void start();
+      },
+    },
+  };
+}
 
+/** The deck's red record key. */
+export function TalkKey({
+  talk,
+  children,
+  busy,
+  busyLabel,
+  disabled = false,
+  narrow = false,
+}: {
+  talk: ReturnType<typeof useHoldToTalk>;
+  children: React.ReactNode;
+  busy: boolean;
+  busyLabel: string;
+  disabled?: boolean;
+  /** Shares a phone's width with other keys, so it says less there. */
+  narrow?: boolean;
+}) {
+  const { phase, share } = talk;
+  const words = busy
+    ? [busyLabel, "Wait"]
+    : phase === "recording"
+      ? ["Listening. Tap to finish", "Finish"]
+      : phase === "starting"
+        ? ["Opening the microphone…", "Wait"]
+        : null;
   return (
-    <div>
-      <button
-        type="button"
-        disabled={busy || phase === "starting"}
-        className={`btn btn-main relative min-h-16 w-full touch-none overflow-hidden px-6 text-lg select-none ${recording ? "ring-4 ring-haldi" : ""}`}
-        onContextMenu={(e) => e.preventDefault()}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          if (recording) return stop();
-          pressedAt.current = Date.now();
-          void start();
-        }}
-        onPointerUp={() => {
-          if (recording && Date.now() - pressedAt.current > HOLD_MS) stop();
-        }}
-        onPointerCancel={stop}
-        onClick={(e) => {
-          if (e.detail !== 0) return; // pointer presses are handled above; this is the keyboard
-          if (recording) stop();
-          else void start();
-        }}
-      >
-        <span
-          aria-hidden
-          className="absolute inset-y-0 left-0 w-full origin-left bg-ink/30"
-          style={{ transform: `scaleX(${recording ? seconds / MAX_RECORDING_SECONDS : 0})` }}
-        />
-        <span className="relative">
-          {busy ? busyLabel : recording ? "Listening. Release or tap to finish" : phase === "starting" ? "Opening the microphone" : label}
+    <button
+      type="button"
+      className="key grow-[1.7] touch-none overflow-hidden"
+      disabled={disabled || busy || phase === "starting"}
+      data-down={phase !== "idle" || busy || undefined}
+      {...talk.keyProps}
+    >
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-record" style={{ transform: `scaleX(${share})` }} />
+      <span aria-hidden className="size-4 shrink-0 rounded-full bg-record" />
+      {words ? (
+        <span className="pt-1">
+          <span className={narrow ? "max-md:hidden" : ""}>{words[0]}</span>
+          {narrow && <span className="md:hidden">{words[1]}</span>}
         </span>
-      </button>
-      <p role="status" className="mt-2 min-h-6 text-sm text-rani">
-        {problem}
-      </p>
-    </div>
+      ) : (
+        <span className="pt-1">{children}</span>
+      )}
+    </button>
   );
 }

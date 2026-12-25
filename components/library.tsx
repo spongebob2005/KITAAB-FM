@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Cassette } from "@/components/cassette";
 import { TimeTravel } from "@/components/time-travel";
-import { api, messageOf, useApi } from "@/lib/client";
+import { api, messageOf, seenTapes, useApi } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
 import { whenDue } from "@/lib/srs";
 import type { LibraryView } from "@/lib/views";
@@ -12,25 +13,31 @@ type Chapter = LibraryView["chapters"][number];
 export function Library() {
   const { data, error, reload } = useApi<LibraryView>("/api/library");
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-8">
-      <h1 className="display text-4xl sm:text-5xl">Your library</h1>
+    <div className="page grow pt-6 pb-16 sm:pt-10">
+      <span data-ground="paper" hidden />
+      <h1 className="display text-4xl sm:text-5xl">Your tapes</h1>
       {!data ? (
-        <p className="mt-6 text-soft">{error ?? "Opening your shelf"}</p>
+        <p className="mt-6 text-soft">{error ?? "Opening your shelf…"}</p>
       ) : data.chapters.length === 0 ? (
-        <div className="mt-6">
-          <p>Chapters you add are kept here, with how much of each one you remember.</p>
-          <Link className="btn btn-main mt-4" href="/">
-            Add your first chapter
+        <div className="mt-4">
+          <p>Every chapter you record is kept here, with how much of it you remember.</p>
+          <div className="shelf mt-6 grid max-w-3xl grid-cols-2 gap-5 sm:grid-cols-3">
+            <Gap />
+            <Gap />
+            <Gap />
+          </div>
+          <Link className="btn btn-main mt-8" href="/">
+            Make your first tape
           </Link>
         </div>
       ) : (
         <>
-          <ul className="mt-8 divide-y-2 divide-line border-y-2 border-line">
+          <ul className="mt-7 grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-2">
             {data.chapters.map((c) => (
               <Row key={c.id} chapter={c} now={new Date(data.now)} onDeleted={reload} />
             ))}
           </ul>
-          <div className="mt-8">
+          <div className="mt-12">
             <TimeTravel />
           </div>
         </>
@@ -38,6 +45,9 @@ export function Library() {
     </div>
   );
 }
+
+/** An empty place on the shelf. */
+const Gap = () => <span aria-hidden className="block aspect-[1000/640] rounded-lg border-2 border-dashed border-paper/35" />;
 
 function recallText(c: Chapter, now: Date): string {
   switch (c.recall) {
@@ -56,74 +66,103 @@ function recallText(c: Chapter, now: Date): string {
 
 function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const remove = () => {
+    setDeleting(true);
+    setProblem(null);
+    api(`/api/chapters/${c.id}`, { method: "DELETE" }).then(onDeleted, (e) => {
+      setProblem(messageOf(e));
+      setDeleting(false);
+    });
+  };
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <li className="grid gap-x-10 gap-y-4 py-6 md:grid-cols-[1fr_auto]">
-      <div className="min-w-0">
-        <h2 className="text-2xl leading-tight font-bold wrap-anywhere">{c.title}</h2>
-        <ul className="mt-1">
-          {c.episodes.map((e) => (
-            <li key={e.id}>
-              <Link className="link inline-flex min-h-8 items-center" href={`/episode/${e.id}`}>
-                {e.title ?? "Untitled episode"}
-              </Link>{" "}
-              <span className="text-soft">
-                {styleOf(e.style).name}, {languageOf(e.language).name}, {e.minutes} min
-                {e.status === "failed" ? ", stopped partway" : e.status !== "ready" ? ", being made" : ""}
+    <li className="min-w-0">
+      <ul className="shelf flex gap-5 overflow-x-auto overscroll-x-contain" aria-label={`Tapes from ${c.title}`}>
+        {c.episodes.map((e) => (
+          <li key={e.id} className="w-60 shrink-0">
+            <Link
+              className="group block rounded-lg outline-offset-4"
+              href={`/episode/${e.id}`}
+              onClick={() => seenTapes.set(e.id, { title: c.title, language: e.language, minutes: e.minutes })}
+            >
+              <span className="block transition-transform duration-200 ease-out group-hover:-translate-y-1.5">
+                <Cassette name={`tape-${e.id}`} title={c.title} language={e.language} minutes={e.minutes} />
               </span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 text-base">
-          <Link className="link inline-flex min-h-11 items-center" href={`/?chapter=${c.id}`}>
-            {c.episodes.length ? "Make another episode" : "Finish setting it up"}
+              <span className="mt-2.5 block text-center text-sm font-semibold group-hover:underline">
+                {e.title && <span className="line-clamp-2 wrap-anywhere">{e.title}</span>}
+                <span className={e.title ? "font-normal" : ""}>
+                  {styleOf(e.style).name}
+                  <span className="sr-only">
+                    , {languageOf(e.language).name}, {e.minutes} minutes
+                  </span>
+                </span>
+                {e.status === "failed" ? ", stopped partway" : e.status !== "ready" ? ", being recorded" : ""}
+              </span>
+            </Link>
+          </li>
+        ))}
+        <li className="w-60 shrink-0">
+          <Link className="group block rounded-lg outline-offset-4" href={`/?chapter=${c.id}`}>
+            <Gap />
+            <span className="mt-2.5 block text-center text-sm font-semibold group-hover:underline">
+              {c.episodes.length ? "Make another tape" : "Make its first tape"}
+              <span className="sr-only"> from {c.title}</span>
+            </span>
           </Link>
-          {asking ? (
-            <span className="flex items-center gap-4">
-              Delete this chapter, its episodes and quiz?
-              <button
-                className="link min-h-11 text-rani"
-                onClick={() => api(`/api/chapters/${c.id}`, { method: "DELETE" }).then(onDeleted, (e) => setProblem(messageOf(e)))}
-              >
+        </li>
+      </ul>
+      <div className="mt-4 space-y-2">
+        <div className="min-w-0">
+          <h2 className="text-2xl leading-tight font-bold wrap-anywhere">{c.title}</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-x-5 text-base">
+            {asking ? (
+              <span role="group" aria-label={`Delete ${c.title}?`} className="flex flex-wrap items-center gap-x-5">
+                Delete this chapter with its tapes and quiz? This can&apos;t be undone.
+                <button className="link min-h-11 text-rani" disabled={deleting} onClick={remove}>
+                  {deleting ? "Deleting…" : "Delete chapter"}
+                </button>
+                {/* The Delete button that had focus is gone, so land on the safe choice. */}
+                <button className="link min-h-11" autoFocus disabled={deleting} onClick={() => setAsking(false)}>
+                  Keep it
+                </button>
+              </span>
+            ) : (
+              <button className="link min-h-11 text-soft" onClick={() => setAsking(true)} aria-label={`Delete ${c.title}`}>
                 Delete
               </button>
-              <button className="link min-h-11" onClick={() => setAsking(false)}>
-                Keep it
-              </button>
-            </span>
-          ) : (
-            <button className="link min-h-11 text-soft" onClick={() => setAsking(true)} aria-label={`Delete ${c.title}`}>
-              Delete
-            </button>
+            )}
+          </div>
+          {problem && (
+            <p role="alert" className="font-semibold text-rani">
+              {problem}
+            </p>
           )}
         </div>
-        {problem && <p className="text-rani">{problem}</p>}
-      </div>
-      <div className="flex flex-col items-start gap-3 md:items-end">
-        {c.questions.length > 0 && <Signal questions={c.questions} />}
-        <p className={c.recall === "due" ? "font-bold" : ""}>{recallText(c, now)}</p>
-        {c.recall === "due" && (
-          <Link className="btn btn-main" href={`/quiz/${c.id}`}>
-            Take the quiz
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          {c.questions.length > 0 && <Levels questions={c.questions} />}
+          <p className={c.recall === "due" ? "font-bold" : ""}>{recallText(c, now)}</p>
+          {c.recall === "due" && (
+            <Link className="btn btn-main" href={`/quiz/${c.id}`}>
+              Rewind and recall
+            </Link>
+          )}
+        </div>
       </div>
     </li>
   );
 }
 
-/** Reception bars: one per question, taller as it moves through the Leitner boxes. */
-function Signal({ questions }: { questions: Chapter["questions"] }) {
+/** Recording levels: one column per question, with a light for each Leitner box it has reached. */
+function Levels({ questions }: { questions: Chapter["questions"] }) {
   const strong = questions.filter((q) => q.box === 4).length;
   return (
-    <div role="img" aria-label={`${strong} of ${questions.length} questions remembered`} className="flex h-12 gap-1.5">
+    <div role="img" aria-label={`${strong} of ${questions.length} questions remembered`} className="flex gap-1 rounded-lg bg-ink p-2">
       {questions.map((q, i) => (
-        <span
-          key={i}
-          title={`${q.idea}: ${["asked daily", "every 3 days", "weekly", "remembered"][q.box - 1]}`}
-          className="flex w-3.5 items-end overflow-hidden rounded-sm bg-ink/15"
-        >
-          <span className={`w-full ${q.box === 4 ? "bg-rani" : "bg-ink"}`} style={{ height: `${q.box * 25}%` }} />
+        <span key={i} title={`${q.idea}: ${["asked daily", "every 3 days", "weekly", "remembered"][q.box - 1]}`} className="flex flex-col gap-[3px]">
+          {[4, 3, 2, 1].map((box) => (
+            <span key={box} className={`h-1.5 w-4 rounded-[1px] ${q.box < box ? "bg-white/20" : box === 4 ? "bg-level" : "bg-haldi"}`} />
+          ))}
         </span>
       ))}
     </div>

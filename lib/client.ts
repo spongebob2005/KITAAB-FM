@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import type { LanguageId, Minutes } from "./config";
 import { DAYS_COOKIE, MAX_TRAVEL_DAYS } from "./session";
 
 /** Calls the API and throws its plain-language message on failure. */
@@ -57,6 +58,13 @@ export function useApi<T>(url: string | null, pollEvery?: (data: T) => number | 
   const current = state.url === url ? state : { data: undefined, error: undefined };
   return { data: current.data, error: current.error, reload };
 }
+
+type Tape = { title: string; language: LanguageId | null; minutes?: Minutes };
+/** Tapes already seen, by episode or chapter, so the next page can draw one before its data arrives. */
+export const seenTapes = new Map<string, Tape>();
+
+/** Scrolling from script ignores the CSS reduced-motion reset, so it has to ask. */
+export const glide = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
 
 const readDays = () => {
   const n = Number(document.cookie.match(new RegExp(`${DAYS_COOKIE}=(\\d+)`))?.[1] ?? 0);

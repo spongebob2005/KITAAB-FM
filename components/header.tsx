@@ -1,40 +1,46 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { travelTo, useApi, useDaysAhead } from "@/lib/client";
+import { travelTo, useApi } from "@/lib/client";
 import type { LibraryView } from "@/lib/views";
 
-export function Header() {
+const navLink =
+  "rounded-md px-2.5 py-2 decoration-4 underline-offset-[6px] hover:underline hover:decoration-2 aria-[current=page]:underline aria-[current=page]:decoration-4 sm:px-3";
+
+export function Header({ daysAhead }: { daysAhead: number }) {
   const path = usePathname();
-  const ahead = useDaysAhead();
   // The path in the query makes the count refresh after a quiz or a new episode.
   const { data } = useApi<LibraryView>(`/api/library?from=${encodeURIComponent(path)}`);
-  const due = data?.chapters.filter((c) => c.dueCount > 0).length ?? 0;
+  const due = data?.chapters.filter((c) => c.dueCount > 0) ?? [];
   return (
     <header>
-      {ahead > 0 && (
-        <div className="bg-ink px-5 py-1.5 text-center text-sm text-paper">
-          Demo clock is {ahead} {ahead === 1 ? "day" : "days"} ahead.{" "}
+      {daysAhead > 0 && (
+        <div className="bg-ink pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 text-center text-sm text-paper">
+          Demo clock is {daysAhead} {daysAhead === 1 ? "day" : "days"} ahead.{" "}
           <button className="link min-h-6" onClick={() => travelTo(0)}>
             Back to today
           </button>
         </div>
       )}
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-        <Link href="/" className="display text-2xl">
+      <div className="page flex items-center gap-2 py-4">
+        <Link href="/" className="display mr-auto text-2xl whitespace-nowrap" translate="no">
           Kitaab FM
         </Link>
-        <nav className="flex items-center gap-1 font-semibold">
-          <Link href="/" className="rounded-md px-3 py-2 hover:bg-ink/8 max-sm:hidden" aria-current={path === "/" ? "page" : undefined}>
-            New episode
+        {/* Sits before the links, so they don't move when the count arrives. */}
+        {due.length > 0 && !path.startsWith("/quiz") && (
+          <Link
+            href={due.length === 1 ? `/quiz/${due[0].id}` : "/library"}
+            className="rounded-full bg-ink px-3 pt-1.5 pb-1 text-sm leading-5 font-semibold whitespace-nowrap text-paper tabular-nums hover:underline"
+          >
+            {due.length} <span className="max-sm:sr-only">{due.length === 1 ? "quiz" : "quizzes"} </span>due
           </Link>
-          <Link href="/library" className="rounded-md px-3 py-2 hover:bg-ink/8" aria-current={path === "/library" ? "page" : undefined}>
+        )}
+        <nav aria-label="Main" className="flex items-center font-semibold whitespace-nowrap">
+          <Link href="/" className={`${navLink} max-sm:hidden`} aria-current={path === "/" ? "page" : undefined}>
+            New tape
+          </Link>
+          <Link href="/library" className={navLink} aria-current={path === "/library" ? "page" : undefined}>
             Library
-            {due > 0 && (
-              <span className="ml-2 rounded-full bg-rani px-2 py-0.5 text-sm text-white tabular-nums">
-                {due} <span className="max-sm:sr-only">{due === 1 ? "quiz" : "quizzes"} due</span>
-              </span>
-            )}
           </Link>
         </nav>
       </div>

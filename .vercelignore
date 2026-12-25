@@ -1,0 +1,12 @@
+# Vercel uploads .env.example even when git ignores it, so every env file is listed here.
+# This file replaces .gitignore for uploads, so the rest of the local-only files are here too.
+.env*
+*.env
+node_modules
+.next
+.vercel
+*.tsbuildinfo
+supabase/.temp
+supabase/.branches
+dev/out
+.playwright-mcp

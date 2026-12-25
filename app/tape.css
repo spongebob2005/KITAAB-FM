@@ -1,0 +1,343 @@
+/* The objects Kitaab FM is made of: tapes, the rack they stand in, and the deck that plays them. */
+
+.tape {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 1000 / 640;
+}
+.tape > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tape .shell {
+  fill: var(--shell);
+  transition: fill 350ms var(--ease-out);
+}
+.tape-title {
+  position: absolute;
+  left: 17.5%;
+  top: 7.6%;
+  display: flex;
+  align-items: end;
+  width: 68%;
+  height: 20.5%;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  line-height: 1.6; /* room for the marks above and below Indian scripts */
+  color: var(--color-pen);
+}
+.tape-title:focus-within {
+  outline: 0.35cqw dashed var(--color-pen);
+  outline-offset: 0.8cqw;
+  border-radius: 1cqw;
+}
+.tape-title input {
+  width: 100%;
+  outline: none;
+}
+.tape-title input::placeholder {
+  color: color-mix(in srgb, var(--color-pen) 72%, var(--color-paper));
+}
+.tape-language {
+  position: absolute;
+  left: 7.8%;
+  top: 67.6%;
+  transform: translateY(-42%);
+  color: #fff;
+  font-size: 4.6cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+.tape .hub {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reel 5s linear infinite paused;
+}
+.tape[data-motion="play"] .hub {
+  animation-play-state: running;
+}
+.tape[data-motion^="rewind"] .hub {
+  animation-duration: 0.8s;
+  animation-direction: reverse;
+  animation-play-state: running;
+}
+.tape[data-motion="rewind-once"] .hub {
+  animation-iteration-count: 2;
+}
+@keyframes reel {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+::view-transition-group(.tape-travels) {
+  animation-duration: 500ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* A tape standing in the rack, seen from its spine. */
+.rack {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+  height: 15.2rem;
+  padding: 1.2rem 4px 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.spine {
+  position: relative;
+  flex: 1 0 3.7rem;
+  height: 12.9rem;
+  border-radius: 0.45rem 0.45rem 0 0;
+  background: var(--shell);
+  box-shadow:
+    inset 5px 0 0 rgb(255 255 255 / 0.2),
+    inset -5px 0 0 rgb(0 0 0 / 0.22);
+  transition: height 250ms var(--ease-out);
+}
+.spine input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.spine > span {
+  position: absolute;
+  inset: 0.75rem 0.7rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 1.45rem;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+.spine small {
+  color: var(--color-soft);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.spine:has(:checked) {
+  height: 14rem;
+}
+.spine:has(:checked) > span {
+  background: var(--color-haldi);
+}
+.spine:has(:checked) small {
+  color: var(--color-ink);
+}
+.spine:has(:focus-visible) {
+  outline: 3px solid var(--color-haldi);
+  outline-offset: -1px;
+}
+@media (hover: hover) {
+  .spine:not(:has(:checked)):hover {
+    height: 13.3rem;
+  }
+}
+
+.deck {
+  --ring: var(--color-ink);
+  padding: clamp(0.9rem, 2vw, 1.6rem);
+  border-radius: clamp(1.4rem, 2.4vw, 1.8rem);
+  background: linear-gradient(#f4f5f0, var(--color-plastic) 30%, #d9dcd3);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    inset 0 -3px 0 #b9beb3,
+    0 16px 0 rgb(0 0 0 / 0.24);
+}
+.deck-well {
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  border-radius: 1.1rem;
+  background: #17201d;
+  box-shadow:
+    inset 0 7px 0 #0a100e,
+    inset 0 -2px 0 #3b4a45;
+}
+.deck-bed {
+  min-height: 5.95rem;
+  margin-top: clamp(0.9rem, 2vw, 1.5rem);
+}
+.deck-keys {
+  display: flex;
+  gap: 6px;
+  padding: 7px 7px 15px;
+  border-radius: 0.9rem;
+  background: #17201d;
+}
+.deck-keys[data-docked] {
+  position: fixed;
+  z-index: 20;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 46rem);
+  translate: -50% 0;
+  border-radius: 0.9rem 0.9rem 0 0;
+}
+@media (width < 48rem) {
+  .deck-bed {
+    min-height: 0;
+    margin: 0;
+  }
+  .deck-keys,
+  .deck-keys[data-docked] {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0;
+    width: auto;
+    translate: none;
+    padding: 9px max(9px, env(safe-area-inset-right)) calc(17px + env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+    border-radius: 0;
+  }
+}
+@utility key {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 4.6rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.35rem 0.35rem 0.55rem 0.55rem;
+  background: linear-gradient(#fff, #e2e5dc 70%, #cfd3c8);
+  color: var(--color-ink);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 8px 0 #98a094;
+  transition:
+    translate 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out);
+  @media (width < 48rem) {
+    min-height: 3.7rem;
+  }
+  &:active:not(:disabled),
+  &[data-down] {
+    translate: 0 6px;
+    box-shadow:
+      inset 0 3px 5px rgb(0 0 0 / 0.22),
+      0 2px 0 #98a094;
+  }
+  &:disabled {
+    color: rgb(16 50 43 / 0.45);
+  }
+}
+@utility key-main {
+  background: linear-gradient(#ffd45c, var(--color-haldi) 70%, #eeb00a);
+  box-shadow:
+    inset 0 2px 0 #ffe9a8,
+    0 8px 0 #a97a00;
+  &:active:not(:disabled),
+  &[data-down] {
+    box-shadow:
+      inset 0 3px 5px rgb(0 0 0 / 0.25),
+      0 2px 0 #a97a00;
+  }
+}
+
+.counter {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 0.4rem;
+  background: #0c1311;
+}
+.counter b {
+  width: 1.5rem;
+  padding-top: 0.22rem;
+  border-radius: 2px;
+  background: linear-gradient(#20302b, #31463f 48%, #1a2723 52%, #2a3d37);
+  color: #fff;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6rem;
+  text-align: center;
+}
+
+/* Where the head is on the tape. Notches mark the key ideas. */
+.seek {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  cursor: pointer;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, var(--color-rani) var(--at), rgb(16 50 43 / 0.3) var(--at)) center / 100% 6px no-repeat;
+}
+.seek:disabled {
+  cursor: not-allowed;
+}
+.seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 26px;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  background: var(--color-rani);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+.seek::-moz-range-thumb {
+  width: 8px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  background: var(--color-rani);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+
+/* Home: the tape lies on the table beside the words, and between them on a phone. */
+.hero {
+  display: grid;
+  grid-template: "head tape" auto "form tape" 1fr / minmax(0, 5fr) minmax(0, 6.4fr);
+  column-gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(1rem, 3vw, 2.6rem) 3rem;
+}
+.hero-tape {
+  grid-area: tape;
+  position: sticky;
+  top: 2.5rem;
+  align-self: start;
+  margin: 1.5rem -2.5rem 0 0;
+  rotate: -4deg;
+  filter: drop-shadow(18px 26px 0 rgb(120 72 0 / 0.32));
+}
+@media (width < 48rem) {
+  .hero {
+    grid-template: "head" auto "tape" auto "form" auto / minmax(0, 1fr);
+  }
+  .hero-tape {
+    position: static;
+    margin: 1.5rem -0.4rem 0.6rem;
+    filter: drop-shadow(9px 14px 0 rgb(120 72 0 / 0.32));
+  }
+}
+
+/* A compartment of the library's shelf. */
+.shelf {
+  --ring: var(--color-haldi);
+  padding: 1.5rem 1.25rem 0.75rem;
+  border-bottom: 0.9rem solid var(--color-shelf);
+  border-radius: 0.9rem 0.9rem 0.3rem 0.3rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-soft) transparent;
+}

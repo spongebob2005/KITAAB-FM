@@ -1,5 +1,5 @@
 import { currentTime, ownChapter, route } from "@/lib/api";
-import { QUIZ_SIZE } from "@/lib/config";
+import { QUIZ_SIZE, type LanguageId } from "@/lib/config";
 import { db, rows, signAudio, type QuizItem } from "@/lib/db";
 import { questionAudio } from "@/lib/quiz";
 import type { QuizView } from "@/lib/views";
@@ -18,7 +18,7 @@ export const GET = route(async (_request: Request, { params }: { params: Promise
   const paths = await Promise.all(asking.map(questionAudio));
   const urls = await signAudio(paths);
   const view: QuizView = {
-    chapter: { id: chapter.id, title: chapter.title },
+    chapter: { id: chapter.id, title: chapter.title, language: chapter.language as LanguageId | null },
     total: items.length,
     dueCount: due.length,
     nextDue: items.map((i) => i.next_due).sort()[0] ?? null,

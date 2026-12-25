@@ -4,6 +4,8 @@
 
 Built for the Sarvam Year-End Hackathon, track 01: Read More Books.
 
+![An episode playing in a tape deck: the cassette, the line being spoken, and piano keys including a red Ask a doubt key](docs/screenshots/player.png)
+
 ## The problem
 
 People want to read more but don't find the time, much of the good material is in dense English, and most of what gets read is forgotten within days. Kitaab FM turns a chapter into a Hinglish, Hindi, Marathi or other Indian-language conversation you can hear on the bus, then brings back the ideas you missed until you remember them.
@@ -11,11 +13,15 @@ People want to read more but don't find the time, much of the good material is i
 ## How it works
 
 1. **Upload** a PDF, photos of pages, a link or pasted text. From a long textbook, choose the pages you need; only those leave your device.
-2. **Listen** to two hosts discuss it. Technical terms stay in English, the way people speak. The radio dial shows the key ideas; tap one to jump to it. Every part shows the source text it came from.
+2. **Listen** to two hosts discuss it. Technical terms stay in English, the way people speak. Each episode is a cassette, and its track list shows the key ideas; tap one to jump to it. Every part shows the source text it came from.
 3. **Ask a doubt** out loud, mid-episode. A host answers using only your chapter.
 4. **Remember.** The next day a host asks up to five questions. Answer by voice, in any language. Missed ideas return after 1 day; right answers move to 3, 7 and then 21 days.
 
 For demos, the **demo clock** skips ahead by days, so the whole recall loop can be seen in one sitting.
+
+| Put a chapter on tape | Answer out loud the next day | See what stuck |
+| --- | --- | --- |
+| ![Home page with a chapter's title handwritten on a cassette label](docs/screenshots/home.png) | ![A quiz question in Hinglish on the tape deck, with a Hold and answer key](docs/screenshots/quiz.png) | ![Library shelf of tapes showing how well each question is remembered](docs/screenshots/library.png) |
 
 ## Sarvam products used
 
@@ -96,6 +102,12 @@ Optional settings, also in `.env.local`:
 ```bash
 npm test && npm run typecheck && npm run lint
 ```
+
+## Deploy it
+
+1. Create a Supabase project in Mumbai (`ap-south-1`) and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
+2. Import the repo into Vercel and add the three variables above. [`vercel.json`](vercel.json) runs the app in Mumbai too, close to the database.
+3. Making an episode can take a few minutes, so functions run for up to 300 seconds.
 
 ## Use it responsibly
 
