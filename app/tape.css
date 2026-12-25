@@ -332,6 +332,7 @@
 
 /* A compartment of the library's shelf. */
 .shelf {
+  position: relative; /* keeps the hidden labels inside from widening the page */
   --ring: var(--color-haldi);
   padding: 1.5rem 1.25rem 0.75rem;
   border-bottom: 0.9rem solid var(--color-shelf);

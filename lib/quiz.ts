@@ -1,6 +1,7 @@
 import "server-only";
 import { PLAN, languageOf, styleOf } from "./config";
 import { db, rows, saveAudio, type Chapter, type Episode, type QuizItem } from "./db";
+import { once } from "./pool";
 import type { Outline } from "./prompts/podcast";
 import { Grade, Questions, checkGrade, checkQuestions, gradePrompt, quizPrompt } from "./prompts/quiz";
 import { chatJson } from "./sarvam/llm";
@@ -9,7 +10,10 @@ import { speak } from "./sarvam/tts";
 import { addDays, type Score } from "./srs";
 
 /** Writes a chapter's questions once. Later episodes of the same chapter share them. */
-export async function ensureQuiz(input: { chapter: Chapter; episode: Episode; outline: Outline; sources: string[] }): Promise<void> {
+type QuizInput = { chapter: Chapter; episode: Episode; outline: Outline; sources: string[] };
+export const ensureQuiz = (input: QuizInput) => once(`quiz ${input.chapter.id}`, () => writeQuiz(input));
+
+async function writeQuiz(input: QuizInput): Promise<void> {
   const { chapter, episode, outline, sources } = input;
   const existing = await rows<{ id: string }[]>(db().from("quiz_items").select("id").eq("chapter_id", chapter.id).limit(1));
   if (existing.length > 0) return;
@@ -40,10 +44,12 @@ export async function ensureQuiz(input: { chapter: Chapter; episode: Episode; ou
 export async function questionAudio(item: QuizItem): Promise<string | null> {
   if (item.audio_url) return item.audio_url;
   try {
-    const { audio } = await speak(item.question, { speaker: item.speaker, language: languageOf(item.language).code });
-    const path = await saveAudio(`${item.chapter_id}/quiz/${item.id}.mp3`, audio);
-    await rows(db().from("quiz_items").update({ audio_url: path }).eq("id", item.id));
-    return path;
+    return await once(`question ${item.id}`, async () => {
+      const { audio } = await speak(item.question, { speaker: item.speaker, language: languageOf(item.language).code });
+      const path = await saveAudio(`${item.chapter_id}/quiz/${item.id}.mp3`, audio);
+      await rows(db().from("quiz_items").update({ audio_url: path }).eq("id", item.id));
+      return path;
+    });
   } catch (error) {
     console.error(error); // the question is on screen too, so the quiz can go on without sound
     return null;

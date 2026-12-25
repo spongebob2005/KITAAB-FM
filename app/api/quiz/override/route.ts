@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { ApiError, ownChapter, route } from "@/lib/api";
+import { ApiError, jsonFrom, ownChapter, route } from "@/lib/api";
 import { db, rows, type Attempt, type QuizItem } from "@/lib/db";
 import { UUID } from "@/lib/session";
 import { schedule } from "@/lib/srs";
 
 /** "I think I was right": trusts the listener and reschedules as a right answer. */
 export const POST = route(async (request: Request) => {
-  const { attemptId } = z.object({ attemptId: z.string().regex(UUID) }).parse(await request.json());
+  const { attemptId } = z.object({ attemptId: z.string().regex(UUID) }).parse(await jsonFrom(request));
   const attempt = await rows<(Attempt & { quiz_items: QuizItem }) | null>(
     db().from("attempts").select("*, quiz_items(*)").eq("id", attemptId).maybeSingle(),
   );

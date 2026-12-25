@@ -84,7 +84,7 @@ export function Player({ id }: { id: string }) {
 function Episode({ episode, reload }: { episode: EpisodeView; reload: () => void }) {
   const working = isWorking(episode);
   const lines = useMemo(() => withoutGaps(episode), [episode]);
-  const player = usePlayer(lines, working);
+  const player = usePlayer(lines, working, reload);
   const { hosts } = styleOf(episode.style);
   const { line } = player;
   const deck = useRef<HTMLDivElement>(null);

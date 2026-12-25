@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { fetchArticle } from "@/lib/article";
-import { ApiError, currentUser, route, spend } from "@/lib/api";
+import { ApiError, currentUser, jsonFrom, route, spend } from "@/lib/api";
 import { parseChapter, usableText } from "@/lib/chapters";
 import { MAX_FILE_BYTES, MAX_PHOTOS, SOURCE_CODES } from "@/lib/config";
 import { db, rows, type Chapter } from "@/lib/db";
 import { SAMPLES } from "@/lib/samples";
+import { titleFrom } from "@/lib/text";
 
 export const maxDuration = 60;
 
@@ -32,22 +33,26 @@ const EXTENSION = { [PDF]: "pdf", "image/jpeg": "jpg", "image/png": "png" };
  */
 export const POST = route(async (request: Request) => {
   const user = await currentUser();
-  const input = Upload.parse(await request.json());
-  await spend("chapters");
-  const create = (values: Partial<Chapter>) =>
-    rows<Chapter>(db().from("chapters").insert({ user_id: user, ...values }).select().single());
+  const input = Upload.parse(await jsonFrom(request));
+  const create = async (values: Partial<Chapter> & { title: string }) => {
+    const title = titleFrom(values.title) || "Untitled chapter";
+    return rows<Chapter>(db().from("chapters").insert({ user_id: user, ...values, title }).select().single());
+  };
   const done = (chapter: Chapter) => Response.json({ id: chapter.id }, { status: 201 });
 
   if (input.kind === "sample") {
     const sample = SAMPLES.find((s) => s.id === input.id);
     if (!sample) throw new ApiError(404, "That sample doesn't exist.");
+    await spend("chapters");
     return done(await create({ title: sample.title, text: usableText(sample.text), status: "ready" }));
   }
   if (input.kind === "text") {
     const text = usableText(input.text);
-    return done(await create({ title: input.title.trim() || firstWords(text), text, status: "ready" }));
+    await spend("chapters");
+    return done(await create({ title: titleFrom(input.title) || firstWords(text), text, status: "ready" }));
   }
   if (input.kind === "link") {
+    await spend("chapters");
     const article = await fetchArticle(input.url.trim());
     if (article.kind === "text") {
       return done(await create({ title: article.title, text: usableText(article.text), source_url: input.url, status: "ready" }));
@@ -58,7 +63,8 @@ export const POST = route(async (request: Request) => {
 
   if (input.files.some((f) => f.type === PDF) && input.files.length > 1)
     throw new ApiError(400, "Upload one PDF, or up to 10 photos.");
-  const chapter = await create({ title: input.title.trim() || "Untitled chapter", source_lang: input.language });
+  await spend("chapters");
+  const chapter = await create({ title: input.title, source_lang: input.language });
   const paths = input.files.map((f, i) => `${user}/${chapter.id}/${String(i).padStart(2, "0")}.${EXTENSION[f.type]}`);
   await rows(db().from("chapters").update({ source_paths: paths }).eq("id", chapter.id));
   const uploads = await Promise.all(

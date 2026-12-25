@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { ApiError, ownChapter, route, spend } from "@/lib/api";
+import { ApiError, jsonFrom, ownChapter, route, spend } from "@/lib/api";
 import { LANGUAGE_IDS, STYLE_IDS } from "@/lib/config";
 import { db, rows } from "@/lib/db";
 import { runEpisode } from "@/lib/pipeline";
@@ -16,7 +16,7 @@ const Choices = z.object({
 
 /** Answers at once with the new episode's id; the pipeline runs on after the response. */
 export const POST = route(async (request: Request) => {
-  const { chapterId, ...choices } = Choices.parse(await request.json());
+  const { chapterId, ...choices } = Choices.parse(await jsonFrom(request));
   const chapter = await ownChapter(chapterId);
   if (chapter.status !== "ready") throw new ApiError(409, "This chapter is still being read.");
   await spend("episodes");

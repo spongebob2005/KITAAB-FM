@@ -1,4 +1,4 @@
-import { ApiError, ownEpisode, recordingFrom, route, spend } from "@/lib/api";
+import { ApiError, formFrom, ownEpisode, recordingFrom, route, spend } from "@/lib/api";
 import { languageOf, styleOf } from "@/lib/config";
 import { db, rows, saveAudio, signAudio, type Line } from "@/lib/db";
 import { DoubtAnswer, doubtPrompt } from "@/lib/prompts/doubt";
@@ -12,7 +12,7 @@ export const maxDuration = 120;
 
 /** Spoken doubt -> Saaras -> 105B, answering only from the chapter -> the host's voice. */
 export const POST = route(async (request: Request) => {
-  const form = await request.formData();
+  const form = await formFrom(request);
   const audio = recordingFrom(form);
   const { episode, chapter } = await ownEpisode(String(form.get("episodeId")));
   const lineId = String(form.get("lineId") ?? "");

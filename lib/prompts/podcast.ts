@@ -57,7 +57,8 @@ export const Outline = z.object({
   ),
   recap: z.array(z.string()).describe("Exactly 3 one-sentence takeaways, in the episode language"),
 });
-export type Outline = z.infer<typeof Outline>;
+/** `sources` keeps the passages each idea came from, as they were, in case the chapter is edited later. */
+export type Outline = z.infer<typeof Outline> & { sources?: string[][] };
 
 export function checkOutline(passageCount: number) {
   return (outline: Outline): string | null => {

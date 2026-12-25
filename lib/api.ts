@@ -76,6 +76,13 @@ export async function ownEpisode(id: string): Promise<{ episode: Episode; chapte
   return { episode, chapter: await ownChapter(episode.chapter_id) };
 }
 
+/** The request's JSON or form, or a clear answer when it's neither. */
+export const jsonFrom = (request: Request): Promise<unknown> => request.json().catch(unreadable);
+export const formFrom = (request: Request): Promise<FormData> => request.formData().catch(unreadable);
+const unreadable = () => {
+  throw new ApiError(400, "That request couldn't be read. Reload the page and try again.");
+};
+
 /** Reads a recording from a form, rejecting taps too short to hold speech. */
 export function recordingFrom(form: FormData): Blob {
   const audio = form.get("audio");

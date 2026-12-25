@@ -57,7 +57,8 @@ async function download(link: string, redirects = 4): Promise<Download> {
         const status = res.statusCode ?? 0;
         if (status >= 300 && status < 400 && res.headers.location) {
           res.destroy();
-          return resolve({ redirect: new URL(res.headers.location, url).href });
+          const next = URL.parse(res.headers.location, url);
+          return next ? resolve({ redirect: next.href }) : fail("That link leads nowhere. Try pasting the text instead.");
         }
         if (status !== 200) {
           res.destroy();
@@ -89,7 +90,7 @@ export type Article = { kind: "pdf"; body: Buffer; title: string } | { kind: "te
 /** Fetches a link and keeps only the article: no menus, ads or comments. */
 export async function fetchArticle(link: string): Promise<Article> {
   const { body, contentType, url } = await download(link);
-  const name = decodeURIComponent(new URL(url).pathname.split("/").at(-1) || new URL(url).hostname);
+  const name = readable(new URL(url).pathname.split("/").at(-1) || new URL(url).hostname);
   if (contentType.includes("pdf") || body.subarray(0, 5).toString() === "%PDF-") {
     return { kind: "pdf", body, title: name.replace(/\.pdf$/i, "") };
   }
@@ -102,6 +103,15 @@ export async function fetchArticle(link: string): Promise<Article> {
   const text = article?.content ? htmlToText(article.content) : "";
   return { kind: "text", title: article?.title || pageTitle || name, text };
 }
+
+/** Some sites use a stray % in their addresses. */
+const readable = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
 
 /** Keeps paragraph breaks, which plain textContent would lose. */
 export function htmlToText(html: string): string {

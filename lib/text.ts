@@ -10,6 +10,9 @@ const PAGE_NUMBER = /^\W*(page\s*)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?\W*$/i;
 const HEADING = /title|heading/i;
 
 export const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const CHARS_PER_WORD = 15;
+/** Length in words, counting very long words as several, so text without spaces can't pass as one word. */
+export const size = (text: string) => Math.max(wordCount(text), Math.ceil(text.length / CHARS_PER_WORD));
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", "#39": "'" };
 
@@ -70,22 +73,26 @@ export function tidy(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .replace(/\u0000/g, "")
+    .toWellFormed() // half an emoji, left by a careless cut, can't be stored
     .replace(/[ \t\u00a0]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
+/** A title on one line, short enough to store. */
+export const titleFrom = (raw: string) => tidy(tidy(raw).replace(/\n+/g, " ").slice(0, 200).replace(/[\ud800-\udbff]$/, ""));
+
 /** Splits into passages of roughly `target` words, keeping paragraphs whole where possible. */
 export function toPassages(text: string, target = 120): string[] {
   const paragraphs = tidy(text)
     .split(/\n\n+/)
-    .flatMap((p) => (wordCount(p) > target * 2 ? splitSentences(p, target) : [p]));
+    .flatMap((p) => splitLong(p, target));
   const passages: string[] = [];
   let current: string[] = [];
   let words = 0;
   for (const p of paragraphs) {
-    const n = wordCount(p);
+    const n = size(p);
     if (words > 0 && words + n > target * 1.5) {
       passages.push(current.join("\n\n"));
       current = [];
@@ -98,19 +105,34 @@ export function toPassages(text: string, target = 120): string[] {
   return passages;
 }
 
-function splitSentences(paragraph: string, target: number): string[] {
-  const out: string[] = [];
-  let current = "";
-  // "।" ends sentences in Hindi, Marathi, Bengali and others.
-  for (const s of paragraph.split(/(?<=[.!?।॥])\s+/)) {
-    if (current && wordCount(current) + wordCount(s) > target) {
-      out.push(current);
-      current = "";
+/** Where a long paragraph may be cut, best first. "।" ends sentences in Hindi, Marathi, Bengali and others. */
+const CUTS = [
+  [/(?<=[.!?।॥])\s+/, " "],
+  [/\n+/, "\n"], // lists, poems, tables
+  [/\s+/, " "], // transcripts often have no punctuation at all
+] as const;
+
+function splitLong(paragraph: string, target: number): string[] {
+  if (size(paragraph) <= target * 2) return [paragraph];
+  for (const [cut, glue] of CUTS) {
+    const parts = paragraph.split(cut);
+    if (parts.length === 1) continue;
+    const out: string[] = [];
+    let current: string[] = [];
+    let words = 0;
+    for (const part of parts.flatMap((p) => splitLong(p, target))) {
+      const n = size(part);
+      if (words > 0 && words + n > target) {
+        out.push(current.join(glue));
+        current = [];
+        words = 0;
+      }
+      current.push(part);
+      words += n;
     }
-    current = current ? `${current} ${s}` : s;
+    return [...out, current.join(glue)];
   }
-  if (current) out.push(current);
-  return out;
+  return paragraph.match(new RegExp(`.{1,${target * CHARS_PER_WORD}}`, "gsu"))!;
 }
 
 /** Groups passage numbers into sections of about `target` words. */
@@ -118,7 +140,7 @@ export function toSections(passages: string[], target = 1500): number[][] {
   const sections: number[][] = [];
   let words = Infinity;
   passages.forEach((p, i) => {
-    const n = wordCount(p);
+    const n = size(p);
     if (words + n > target) {
       sections.push([]);
       words = 0;
@@ -132,11 +154,21 @@ export function toSections(passages: string[], target = 1500): number[][] {
 export const numbered = (passages: string[], which = passages.map((_, i) => i)) =>
   which.map((i) => `[${i}] ${passages[i]}`).join("\n\n");
 
-/** Removes what a voice should not read aloud: markdown marks and stage directions. */
+const STAGE_DIRECTION =
+  /[[(（][^\])）]{0,40}\b(laugh(s|ing|ter)?|smil(es|ing)|sigh(s|ing)?|paus(e|es|ing)|chuckl(es?|ing)|music|excited(ly)?|nod(s|ding))\b[^\])）]{0,40}[\])）]/gi;
+
+/** Removes what a voice should not read aloud, and says symbols such as the ones in code as words. */
 export function speakable(text: string): string {
   return text
-    .replace(/[[(（][^\])）]{0,40}\b(laugh|smil|sigh|paus|chuckl|music|excited|nod)\w*[^\])）]{0,40}[\])）]/gi, "")
-    .replace(/[*_`#]+/g, "")
+    .replace(STAGE_DIRECTION, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/(?<![\p{L}\p{N}*])([*_])(?=\S)([^*_]+?)(?<=\S)\1(?![\p{L}\p{N}*])/gu, "$2") // *soft* emphasis
+    .replace(/(?<=\d)\s*\*\s*(?=\d)/g, " times ")
+    .replace(/(?<=\s)\*(?=\s)/g, "star") // SELECT * FROM
+    .replace(/(?<=\b[A-Z])#/g, " sharp") // C#
+    .replace(/#(?=\d)/g, "number ")
+    .replace(/(?<=[\p{L}\p{N}])_+(?=[\p{L}\p{N}])/gu, " ") // student_id
+    .replace(/[*_#]+/g, "")
     .replace(/\s*(?:->|→)\s*/g, " to ") // Bulbul can't say an arrow
     .replace(/\s+/g, " ")
     .trim();

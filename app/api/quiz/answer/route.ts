@@ -1,4 +1,4 @@
-import { ApiError, currentTime, ownChapter, recordingFrom, route, spend } from "@/lib/api";
+import { ApiError, formFrom, currentTime, ownChapter, recordingFrom, route, spend } from "@/lib/api";
 import { languageOf } from "@/lib/config";
 import { db, rows, saveAudio, signAudio, type Attempt, type QuizItem } from "@/lib/db";
 import { gradeAnswer } from "@/lib/quiz";
@@ -12,7 +12,7 @@ export const maxDuration = 120;
 
 /** Spoken answer -> Saaras -> score (Prism, 105B) -> spoken feedback (Bulbul) -> next date. */
 export const POST = route(async (request: Request) => {
-  const form = await request.formData();
+  const form = await formFrom(request);
   const audio = recordingFrom(form);
   const itemId = String(form.get("itemId"));
   if (!UUID.test(itemId)) throw new ApiError(404, "This question doesn't exist.");

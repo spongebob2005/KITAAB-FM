@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { STYLES } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
-import { limiter } from "@/lib/pool";
+import { limiter, once } from "@/lib/pool";
 import { Outline, Segment, checkSegment, segmentPrompt } from "@/lib/prompts/podcast";
 import { parse, schemaFor, skeleton } from "@/lib/sarvam/llm";
 import { addDays, recallStatus, schedule, whenDue } from "@/lib/srs";
-import { fixGender, mergeTurns, pagesToText, speakable, tableToText, toPassages, toSections, wordCount } from "@/lib/text";
+import { fixGender, mergeTurns, pagesToText, speakable, tableToText, tidy, titleFrom, toPassages, toSections, wordCount } from "@/lib/text";
 
 const now = new Date("2026-12-25T09:00:00Z");
 
@@ -256,5 +256,42 @@ describe("segmentPrompt", () => {
   it("says goodbye only at the end", () => {
     expect(write("marathi", 1).user).toContain("signs off");
     expect(write("marathi", 0).user).not.toContain("signs off");
+  });
+});
+
+describe("awkward input", () => {
+  it("splits long text that has no full stops, or no spaces", () => {
+    const transcript = "so today we talk about habits and why they matter ".repeat(1500);
+    const list = Array.from({ length: 2000 }, (_, i) => `item ${i} is something small`).join("\n");
+    for (const text of [transcript, list, "अ".repeat(50_000)]) {
+      const passages = toPassages(text);
+      expect(Math.max(...passages.map(wordCount))).toBeLessThanOrEqual(240);
+      expect(Math.max(...passages.map((p) => p.length))).toBeLessThanOrEqual(3600);
+      expect(passages.join("").replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+    }
+  });
+  it("says code symbols instead of swallowing them", () => {
+    expect(speakable("student_id column")).toBe("student id column");
+    expect(speakable("C# और C++ में")).toBe("C sharp और C++ में");
+    expect(speakable("SELECT * FROM t, 2*3, rule #1")).toBe("SELECT star FROM t, 2 times 3, rule number 1");
+    expect(speakable("## **bold** और _soft_, *यह* भी")).toBe("bold और soft, यह भी");
+  });
+  it("drops stage directions but keeps real brackets", () => {
+    expect(speakable("(laughs) हाँ [music fades] (nodding) चलो")).toBe("हाँ चलो");
+    expect(speakable("a tree (nodes and edges) and (musical chairs)")).toBe("a tree (nodes and edges) and (musical chairs)");
+  });
+  it("makes text and titles safe to store", () => {
+    expect(tidy("a\u0000b \ud83d")).toBe("ab \ufffd");
+    const title = titleFrom("x".repeat(199) + "😀 more\nlines");
+    expect(title).toBe("x".repeat(199));
+    expect(titleFrom(" two\n lines ")).toBe("two lines");
+  });
+  it("shares one run between simultaneous callers, then forgets it", async () => {
+    let runs = 0;
+    const task = async () => ++runs;
+    expect(await Promise.all([once("a", task), once("a", task), once("b", task)])).toEqual([1, 1, 2]);
+    expect(await once("a", task)).toBe(3);
+    await expect(once("c", () => Promise.reject(new Error("no")))).rejects.toThrow("no");
+    expect(await once("c", task)).toBe(4);
   });
 });

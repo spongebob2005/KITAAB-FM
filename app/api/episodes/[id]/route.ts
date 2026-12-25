@@ -16,6 +16,7 @@ export const GET = route(async (_request: Request, { params }: { params: Promise
   const lines = await rows<Line[]>(db().from("lines").select().eq("episode_id", episode.id).order("idx"));
   const urls = await signAudio(lines.map((l) => l.audio_url));
   const passages = toPassages(chapter.text);
+  const outline = episode.outline_json;
   const view: EpisodeView = {
     id: episode.id,
     status: episode.status,
@@ -25,8 +26,8 @@ export const GET = route(async (_request: Request, { params }: { params: Promise
     style: episode.style,
     minutes: episode.minutes,
     chapter: { id: chapter.id, title: chapter.title },
-    ideas: (episode.outline_json?.ideas ?? []).map((idea) => ({ title: idea.title, sources: sourcesFor(idea.passages, passages) })),
-    recap: episode.outline_json?.recap ?? [],
+    ideas: (outline?.ideas ?? []).map((idea, i) => ({ title: idea.title, sources: outline?.sources?.[i] ?? sourcesFor(idea.passages, passages) })),
+    recap: outline?.recap ?? [],
     lines: lines.map((l) => ({
       id: l.id,
       idea: segmentOf(l.idx),

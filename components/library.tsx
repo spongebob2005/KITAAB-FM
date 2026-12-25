@@ -60,6 +60,8 @@ function recallText(c: Chapter, now: Date): string {
     case "new":
       return `First quiz ${whenDue(c.nextDue!, now)}`;
     case "none":
+      if (c.status === "parsing") return "Still being read";
+      if (c.status === "failed") return "This chapter couldn't be read";
       return c.episodes.length > 0 ? "Quiz not written yet" : "No episode yet";
   }
 }

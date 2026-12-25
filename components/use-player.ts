@@ -10,7 +10,7 @@ export const lengthOf = (l: LineView) => l.durationMs ?? l.text.length * MS_PER_
  * Plays one clip per line, back to back. The next clips are fetched ahead so turns
  * follow without a gap, and if a clip isn't recorded yet, playback waits for it.
  */
-export function usePlayer(lines: LineView[], stillGrowing: boolean) {
+export function usePlayer(lines: LineView[], stillGrowing: boolean, refresh: () => void) {
   const audio = useRef<HTMLAudioElement>(null);
   const loaded = useRef<string | null>(null);
   const seekTo = useRef(0);
@@ -128,6 +128,7 @@ export function usePlayer(lines: LineView[], stillGrowing: boolean) {
         loaded.current = null;
         setPlaying(false);
         setProblem("That line wouldn't play. Press play to try again.");
+        refresh(); // links to the clips expire, for example in a tab left open overnight
       },
     },
   };
