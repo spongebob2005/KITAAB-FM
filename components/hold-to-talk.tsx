@@ -89,6 +89,8 @@ export function useHoldToTalk({ onStart, onRecorded }: { onStart?: () => void; o
       onPointerDown: (e: React.PointerEvent) => {
         if (e.button !== 0) return;
         if (recording) return stop();
+        // Starting may scroll the deck into view, which would leave the release outside the key.
+        e.currentTarget.setPointerCapture(e.pointerId);
         pressedAt.current = Date.now();
         void start();
       },
