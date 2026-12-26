@@ -9,8 +9,9 @@ export const POST = route(async (_request: Request, { params }: Params) => {
   if (episode.status !== "ready") throw new ApiError(409, "This tape is still being recorded. Share it once it's finished.");
   // Only fills an empty place, so two taps at once can't leave one of them with a dead link.
   await rows(db().from("episodes").update({ share_id: crypto.randomUUID() }).eq("id", episode.id).is("share_id", null));
-  const { share_id } = await rows<{ share_id: string }>(db().from("episodes").select("share_id").eq("id", episode.id).single());
-  return Response.json({ shareId: share_id });
+  const now = await rows<{ share_id: string | null } | null>(db().from("episodes").select("share_id").eq("id", episode.id).maybeSingle());
+  if (!now?.share_id) throw new ApiError(409, "Sharing was turned off at the same moment. Try again.");
+  return Response.json({ shareId: now.share_id });
 });
 
 /** Stops sharing. The old link never works again; sharing later makes a new one. */

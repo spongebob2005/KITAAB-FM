@@ -44,9 +44,16 @@ export const POST = route(async (request: Request) => {
   const path = await speak(answer, { speaker: host.voice, language: languageOf(episode.language).code, pace: host.pace })
     .then((clip) => saveAudio(`${chapter.id}/doubts/${id}.mp3`, clip.audio))
     .catch((e) => (console.error(e), null));
-  await rows(
-    db().from("doubts").insert({ id, episode_id: episode.id, question_text: question, answer_text: answer, answer_audio_url: path }),
-  );
+  try {
+    await rows(
+      db().from("doubts").insert({ id, episode_id: episode.id, question_text: question, answer_text: answer, answer_audio_url: path }),
+    );
+  } catch (error) {
+    // Nothing points to the clip now. If the chapter was deleted meanwhile, say that instead.
+    if (path) await db().storage.from("audio").remove([path]);
+    await ownEpisode(episode.id);
+    throw error;
+  }
   const view: DoubtView = { id, question, answer, inChapter: in_chapter, url: path ? ((await signAudio([path])).get(path) ?? null) : null };
   return Response.json(view);
 });

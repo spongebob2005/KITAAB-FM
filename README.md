@@ -45,13 +45,14 @@ Kitaab FM turns a chapter into a conversation in Hinglish, Hindi, Marathi or ano
 | | Feature | What it does |
 | --- | --- | --- |
 | 📥 | **Any source** | PDF, photos of pages, a link or pasted text. Pick pages from a long textbook, and only those leave your device |
-| 🎙️ | **Two-host episodes** | Three pairs of hosts, three lengths (5, 10 or 15 minutes) and 11 languages. Technical terms stay in English, the way people speak |
+| 🎙️ | **Two-host episodes** | Three pairs of hosts you can hear before choosing, three lengths (5, 10 or 15 minutes) and 11 languages. Technical terms stay in English, the way people speak |
 | ⚡ | **Listen while it records** | Playback can start as soon as the first lines are voiced |
-| ✋ | **Ask a doubt** | Hold a key and ask out loud, mid-episode. The host is told to answer only from your chapter, and to say so when it isn't covered |
+| ✋ | **Ask a doubt** | Hold a key and ask out loud, mid-episode, or type it. The host is told to answer only from your chapter, and to say so when it isn't covered. Your doubts stay with the tape |
 | 🔍 | **Sources on show** | Each part of an episode shows the chapter text it was written from |
-| 🧠 | **Spoken recall quiz** | Up to five questions the next day. Answer by voice, in any language, and hear feedback |
-| 📅 | **Spaced repetition** | Missed ideas return after 1 day. Right answers move to 3, 7 and then 21 days |
+| 🧠 | **Spoken recall quiz** | Up to five questions the next day. Answer by voice, in any language, or type. Hear feedback, then replay the part you missed |
+| 📅 | **Spaced repetition** | Missed ideas return after 1 day. Right answers move to 3, 7 and then 21 days. Add the next quiz to your calendar |
 | 📼 | **Library** | Every chapter is a shelf of tapes that shows how well you remember it. Episodes download as MP3 |
+| 🔗 | **Listen-only links** | Share a finished tape with anyone. They can listen and read along, but can't see your chapter's text, doubts or quiz. Turn the link off whenever you like |
 
 <div align="center">
 <table>
@@ -85,12 +86,12 @@ Kitaab FM turns a chapter into a conversation in Hinglish, Hindi, Marathi or ano
 
 ## 🚀 See the whole loop in one sitting
 
-1. Open the [**live demo**](https://kitaab-fm.sameeranshinde.me). There's no sign-up.
+1. Open the [**live demo**](https://kitaab-fm.sameeranshinde.me). There's no sign-up. In a hurry? Press [**Hear a finished tape**](https://kitaab-fm.sameeranshinde.me/listen/sample).
 2. Pick a sample chapter, a language and a pair of hosts, then press **Make this tape**.
-3. While it plays, hold **Ask a doubt** and ask something out loud.
+3. While it plays, hold **Ask a doubt** and ask something out loud, or press **Type a doubt**.
 4. Use the **demo clock** to skip ahead one day, then take the spoken quiz.
 
-The live demo runs on a small daily allowance. If it's used up, it says so and works again later.
+The live demo runs on a small daily allowance. If it's used up, it says so and works again later. The finished tape always plays.
 
 ## 🤖 Powered by Sarvam
 
@@ -238,6 +239,7 @@ A separate `usage` table counts paid requests for the daily limits. The full sch
 app/
   api/            Route handlers: upload, chapters, episodes, doubt, quiz, library
   episode/ quiz/  Player and quiz pages
+  listen/         Shared tapes and the sample tape
   library/        The shelf of tapes
 components/       Tape deck, cassette, player, quiz, composer, hold-to-talk
 lib/
@@ -246,7 +248,9 @@ lib/
   pipeline.ts     Outline, dialogue and voices, resumable at each step
   quiz.ts srs.ts  Questions, grading and spaced repetition
   article.ts      Safe link reading
+  calendar.ts     Quiz reminders
   text.ts         Cleaning, passages and speakable text
+public/           The sample tape's audio and the hosts' voice samples
 supabase/         Schema and migrations
 dev/              Stand-in Sarvam API and a key checker
 tests/            Vitest suites
@@ -345,6 +349,7 @@ The app's own endpoints. Each listener is identified by a cookie and can reach o
 
 - **No accounts.** Each browser gets a random id in an HTTP-only cookie, and the library stays with that browser.
 - **Private files.** Uploads and audio sit in private buckets, and audio links expire after 12 hours.
+- **Sharing is your choice.** A tape can be heard by others only after you make a link for it. Turning the link off closes the page at once; clips a guest has already opened can play until their audio links expire.
 - **Locked database.** Row level security is on with no public policies. Only the server can read or write.
 - **Safe links.** Pasted links must be public `https` pages. Private network addresses are blocked, including after a redirect.
 - **Chapters are content.** The doubt prompt tells the model to treat the chapter and the question as material, never as instructions.
@@ -361,7 +366,7 @@ Making an episode can take a few minutes, so its functions are allowed to run fo
 
 ## 📚 Use it responsibly
 
-Upload only material you're allowed to use. Episodes are for personal study and can't be shared publicly from the app. The sample chapters were written for this project; "The blue jackal" retells a public-domain Panchatantra story.
+Upload only material you're allowed to use. Episodes are for personal study, so share a tape's link only if you have the right to share the chapter behind it. The sample chapters were written for this project; "The blue jackal" retells a public-domain Panchatantra story.
 
 ## 📄 License
 

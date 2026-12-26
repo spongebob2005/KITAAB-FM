@@ -4,7 +4,8 @@ export type Reminder = { id: string; title: string; at: Date; link: string };
 
 const MINUTES = 5;
 const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
-const name = (r: Reminder) => `Rewind: ${r.title.length > 80 ? `${r.title.slice(0, 79).toWellFormed()}…` : r.title}`;
+// Drops half an emoji left by the cut.
+const name = (r: Reminder) => `Rewind: ${r.title.length > 80 ? `${r.title.slice(0, 79).replace(/[\ud800-\udbff]$/, "")}…` : r.title}`;
 const details = (r: Reminder) => `Your Kitaab FM quiz is ready. Answer out loud, in your own words: ${r.link}`;
 const end = (r: Reminder) => new Date(r.at.getTime() + MINUTES * 60_000);
 

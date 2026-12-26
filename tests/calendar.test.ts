@@ -22,6 +22,11 @@ it("writes a file calendars accept", () => {
   expect(whole).toContain("URL:https://example.com/quiz/abc");
 });
 
+it("never cuts an emoji in half", () => {
+  const title = "🎉".repeat(60);
+  expect(toIcs({ ...reminder, title }, now).replace(/\r\n /g, "")).toContain(`SUMMARY:Rewind: ${"🎉".repeat(39)}…`);
+});
+
 it("fills in Google Calendar", () => {
   const url = new URL(toGoogle(reminder));
   expect(url.searchParams.get("dates")).toBe("20261226T060500Z/20261226T061000Z");
