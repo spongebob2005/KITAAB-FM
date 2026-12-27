@@ -1,31 +1,43 @@
+<div align="center">
+
+<img src="app/icon.svg" width="96" alt="Kitaab FM cassette logo">
+
 # Kitaab FM
 
-[![CI](https://github.com/spongebob2005/KITAAB-FM/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/spongebob2005/KITAAB-FM/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+**Turn any chapter into a two-host podcast in your language.<br>Ask doubts out loud. Get quizzed tomorrow, so it sticks.**
 
-Kitaab FM converts a book chapter into a two-host audio episode in one of 11 Indian languages, answers spoken questions about it during playback, and runs a spoken recall quiz on a spaced-repetition schedule. It is a Next.js 16 application on Vercel with Supabase for storage and five Sarvam AI products for document parsing, generation, speech and grading.
+[![Live demo](https://img.shields.io/website?url=https%3A%2F%2Fkitaab-fm.sameeranshinde.me&up_message=online&down_message=offline&label=live%20demo&style=for-the-badge&color=b80f52&labelColor=10322b)](https://kitaab-fm.sameeranshinde.me)
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A55-b80f52?style=for-the-badge&logo=youtube&logoColor=white&labelColor=10322b)](https://youtu.be/CCFaVU9NZBY)
+[![Built with Sarvam AI](https://img.shields.io/badge/built%20with-Sarvam%20AI-ffc21a?style=for-the-badge&labelColor=10322b)](https://www.sarvam.ai)
+[![Track: Read More Books](https://img.shields.io/badge/hackathon-Read%20More%20Books-1b6b34?style=for-the-badge&labelColor=10322b)](#problem)
 
-- Live: https://kitaab-fm.sameeranshinde.me (no sign-up)
-- Finished episode, plays immediately: https://kitaab-fm.sameeranshinde.me/listen/sample
-- Demo video, 1:55 with sound: https://youtu.be/CCFaVU9NZBY
+![Next.js](https://img.shields.io/badge/Next.js%2016-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React%2019-20232a?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript%205-3178c6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS%204-0f172a?logo=tailwindcss&logoColor=38bdf8)
+![Supabase](https://img.shields.io/badge/Supabase-1c1c1c?logo=supabase&logoColor=3fcf8e)
+![Zod](https://img.shields.io/badge/Zod%204-274d82?logo=zod&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest%205-1e1e20?logo=vitest&logoColor=fcc72b)
+![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 
-[![Episode player: the current line, chapter markers and an Ask a doubt key. Opens the demo video.](docs/screenshots/player.png)](https://youtu.be/CCFaVU9NZBY)
+[![Tests](https://img.shields.io/github/actions/workflow/status/spongebob2005/KITAAB-FM/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/spongebob2005/KITAAB-FM/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1b6b34?style=flat-square)](LICENSE)
+![Last commit](https://img.shields.io/github/last-commit/spongebob2005/KITAAB-FM?style=flat-square&color=b80f52)
+![Top language](https://img.shields.io/github/languages/top/spongebob2005/KITAAB-FM?style=flat-square&color=3178c6)
+![Languages spoken](https://img.shields.io/badge/podcast%20languages-11-ffc21a?style=flat-square)
+![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white)
 
-## Contents
+[**Live demo**](https://kitaab-fm.sameeranshinde.me) · [**Finished episode**](https://kitaab-fm.sameeranshinde.me/listen/sample) · [**Demo video**](https://youtu.be/CCFaVU9NZBY)
 
-- [Problem](#problem)
-- [What it does](#what-it-does)
-- [Sarvam integration](#sarvam-integration)
-- [Architecture](#architecture)
-- [Implementation notes](#implementation-notes)
-- [Data model](#data-model)
-- [HTTP API](#http-api)
-- [Local development](#local-development)
-- [Configuration](#configuration)
-- [Testing and CI](#testing-and-ci)
-- [Deployment](#deployment)
-- [Security and privacy](#security-and-privacy)
-- [Known limitations](#known-limitations)
+[Sarvam integration](#sarvam-integration) · [Architecture](#architecture) · [Implementation](#implementation-notes) · [API](#http-api) · [Setup](#local-development) · [Deployment](#deployment)
+
+<br>
+
+<a href="https://youtu.be/CCFaVU9NZBY"><img src="docs/screenshots/player.png" width="900" alt="An episode playing in a tape deck: the cassette, the line being spoken, and piano keys including a red Ask a doubt key"></a>
+
+</div>
+
+Kitaab FM converts a book chapter into a two-host audio episode in one of 11 Indian languages, answers spoken questions about it during playback, and runs a spoken recall quiz on a spaced-repetition schedule. It is a Next.js 16 application on Vercel with Supabase for storage and five Sarvam AI products for document parsing, generation, speech and grading. There is no sign-up.
 
 ## Problem
 
