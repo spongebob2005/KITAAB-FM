@@ -1,184 +1,181 @@
-<div align="center">
-
-<img src="app/icon.svg" width="96" alt="Kitaab FM cassette logo">
-
 # Kitaab FM
 
-**Turn any chapter into a two-host podcast in your language.<br>Ask doubts out loud. Get quizzed tomorrow, so it sticks.**
+[![CI](https://github.com/spongebob2005/KITAAB-FM/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/spongebob2005/KITAAB-FM/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[![Live demo](https://img.shields.io/website?url=https%3A%2F%2Fkitaab-fm.sameeranshinde.me&up_message=online&down_message=offline&label=live%20demo&style=for-the-badge&color=b80f52&labelColor=10322b)](https://kitaab-fm.sameeranshinde.me)
-[![Built with Sarvam AI](https://img.shields.io/badge/built%20with-Sarvam%20AI-ffc21a?style=for-the-badge&labelColor=10322b)](https://www.sarvam.ai)
-[![Track: Read More Books](https://img.shields.io/badge/hackathon-Read%20More%20Books-1b6b34?style=for-the-badge&labelColor=10322b)](#-the-problem)
+Kitaab FM converts a book chapter into a two-host audio episode in one of 11 Indian languages, answers spoken questions about it during playback, and runs a spoken recall quiz on a spaced-repetition schedule. It is a Next.js 16 application on Vercel with Supabase for storage and five Sarvam AI products for document parsing, generation, speech and grading.
 
-![Next.js](https://img.shields.io/badge/Next.js%2016-000000?logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React%2019-20232a?logo=react&logoColor=61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript%205-3178c6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS%204-0f172a?logo=tailwindcss&logoColor=38bdf8)
-![Supabase](https://img.shields.io/badge/Supabase-1c1c1c?logo=supabase&logoColor=3fcf8e)
-![Zod](https://img.shields.io/badge/Zod%204-274d82?logo=zod&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest%205-1e1e20?logo=vitest&logoColor=fcc72b)
-![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
+- Live: https://kitaab-fm.sameeranshinde.me (no sign-up)
+- Finished episode, plays immediately: https://kitaab-fm.sameeranshinde.me/listen/sample
+- Demo video, 1:55 with sound: https://youtu.be/CCFaVU9NZBY
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/spongebob2005/KITAAB-FM/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/spongebob2005/KITAAB-FM/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-1b6b34?style=flat-square)](LICENSE)
-![Last commit](https://img.shields.io/github/last-commit/spongebob2005/KITAAB-FM?style=flat-square&color=b80f52)
-![Top language](https://img.shields.io/github/languages/top/spongebob2005/KITAAB-FM?style=flat-square&color=3178c6)
-![Languages spoken](https://img.shields.io/badge/podcast%20languages-11-ffc21a?style=flat-square)
-![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white)
+[![Episode player: the current line, chapter markers and an Ask a doubt key. Opens the demo video.](docs/screenshots/player.png)](https://youtu.be/CCFaVU9NZBY)
 
-[**Live demo**](https://kitaab-fm.sameeranshinde.me) · [Features](#-features) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [API](#-api-reference) · [Deploy](#-deployment)
+## Contents
 
-<br>
+- [Problem](#problem)
+- [What it does](#what-it-does)
+- [Sarvam integration](#sarvam-integration)
+- [Architecture](#architecture)
+- [Implementation notes](#implementation-notes)
+- [Data model](#data-model)
+- [HTTP API](#http-api)
+- [Local development](#local-development)
+- [Configuration](#configuration)
+- [Testing and CI](#testing-and-ci)
+- [Deployment](#deployment)
+- [Security and privacy](#security-and-privacy)
+- [Known limitations](#known-limitations)
 
-<img src="docs/screenshots/player.png" width="900" alt="An episode playing in a tape deck: the cassette, the line being spoken, and piano keys including a red Ask a doubt key">
+## Problem
 
-</div>
+Much study material in India is written in dense English, and most of what people read is forgotten within days. Text-to-speech alone solves neither problem: it reads the same sentences aloud and never checks what was understood.
 
-## 📖 The problem
+Kitaab FM rewrites the chapter as a conversation in the listener's language, keeps technical terms in English, and tests recall from the next day onward.
 
-People want to read more but don't find the time. Much of the good material is in dense English, and most of what gets read is forgotten within days.
+## What it does
 
-Kitaab FM turns a chapter into a conversation in Hinglish, Hindi, Marathi or another Indian language that you can hear on the bus. The next day it asks you about it out loud, and keeps bringing back the ideas you missed until you remember them.
+| Stage | Behaviour |
+| --- | --- |
+| Input | One PDF (up to 20 pages per episode), up to 10 page photos, an `https` link, or pasted text. For a longer PDF, the browser extracts the chosen pages and uploads only those |
+| Episode | 5, 10 or 15 minutes, covering 4, 5 or 6 ideas. Three host pairs: Classroom, Chai pe charcha and Exam revision |
+| Playback | Starts once the first lines are voiced, while the rest is still being generated. Each part shows the source passages it was written from |
+| Doubts | Hold to speak, or type. The answer is generated from the chapter text and spoken by the first host. Doubts are saved with the episode |
+| Quiz | Up to 5 due questions per session, answered by voice in any language or by typing. A missed question links back to the part of the episode that explains it |
+| Schedule | Four Leitner boxes at 1, 3, 7 and 21 days. The next quiz can be added to a calendar |
+| Sharing | Optional listen-only links that can be revoked. Episodes can be downloaded as MP3 |
 
-## ✨ Features
+Output languages: Hinglish, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia.
 
-| | Feature | What it does |
+To see the full cycle in one sitting, pick a sample chapter on the home page, make a tape, ask a doubt while it plays, then use the demo clock to move ahead one day and take the quiz. The live site has a daily usage limit; the finished episode linked above always plays.
+
+| Home | Quiz | Library |
 | --- | --- | --- |
-| 📥 | **Any source** | PDF, photos of pages, a link or pasted text. Pick pages from a long textbook, and only those leave your device |
-| 🎙️ | **Two-host episodes** | Three pairs of hosts you can hear before choosing, three lengths (5, 10 or 15 minutes) and 11 languages. Technical terms stay in English, the way people speak |
-| ⚡ | **Listen while it records** | Playback can start as soon as the first lines are voiced |
-| ✋ | **Ask a doubt** | Hold a key and ask out loud, mid-episode, or type it. The host is told to answer only from your chapter, and to say so when it isn't covered. Your doubts stay with the tape |
-| 🔍 | **Sources on show** | Each part of an episode shows the chapter text it was written from |
-| 🧠 | **Spoken recall quiz** | Up to five questions the next day. Answer by voice, in any language, or type. Hear feedback, then replay the part you missed |
-| 📅 | **Spaced repetition** | Missed ideas return after 1 day. Right answers move to 3, 7 and then 21 days. Add the next quiz to your calendar |
-| 📼 | **Library** | Every chapter is a shelf of tapes that shows how well you remember it. Episodes download as MP3 |
-| 🔗 | **Listen-only links** | Share a finished tape with anyone. They can listen and read along, but can't see your chapter's text, doubts or quiz. Turn the link off whenever you like |
+| ![Home page with the chapter form and a cassette label](docs/screenshots/home.png) | ![Quiz question in Hinglish with a hold-to-answer key](docs/screenshots/quiz.png) | ![Library showing recall status for each question](docs/screenshots/library.png) |
 
-<div align="center">
-<table>
-  <tr>
-    <td width="33%"><img src="docs/screenshots/home.png" alt="Home page with a chapter's title handwritten on a cassette label"></td>
-    <td width="33%"><img src="docs/screenshots/quiz.png" alt="A quiz question in Hinglish on the tape deck, with a Hold and answer key"></td>
-    <td width="33%"><img src="docs/screenshots/library.png" alt="Library shelf of tapes showing how well each question is remembered"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Put a chapter on tape</b></td>
-    <td align="center"><b>Answer out loud the next day</b></td>
-    <td align="center"><b>See what stuck</b></td>
-  </tr>
-</table>
-</div>
+## Sarvam integration
 
-<details>
-<summary><b>Languages and hosts</b></summary>
+All calls go through [`lib/sarvam/`](lib/sarvam), one file per product, using the `sarvamai` SDK with 4 retries and a 120-second timeout.
 
-<br>
-
-**Languages:** Hinglish, हिन्दी (Hindi), मराठी (Marathi), বাংলা (Bengali), தமிழ் (Tamil), తెలుగు (Telugu), ಕನ್ನಡ (Kannada), മലയാളം (Malayalam), ગુજરાતી (Gujarati), ਪੰਜਾਬੀ (Punjabi), ଓଡ଼ିଆ (Odia)
-
-| Style | Hosts | Mood |
+| Product | Used for | Why this product, and how it is configured |
 | --- | --- | --- |
-| **Classroom** | Roopa, a patient teacher, and Aayan, a curious student | Warm and unhurried |
-| **Chai pe charcha** | Rahul, an optimist, and Ishita, a sceptic | A friendly argument over chai |
-| **Exam revision** | Shreya, a topper, and Varun, a panicking classmate | Fast, key points only |
+| Document AI ([`documents.ts`](lib/sarvam/documents.ts)) | PDFs and photographed pages to text | Returns blocks with layout tags and reading order, which are used to drop headers, footers, page numbers, picture descriptions and the bibliography. `digital_text` uses a PDF's embedded text when there is any; `auto_orient` handles sideways photos |
+| Sarvam 105B, `sarvam-105b` ([`llm.ts`](lib/sarvam/llm.ts)) | Outline, dialogue, quiz questions, doubt answers, feedback text | Writes code-mixed Indian-language dialogue and supports strict JSON schema output. Reasoning is off because it used most of the 4,096 output tokens before the answer began |
+| Bulbul, `bulbul:v3` ([`tts.ts`](lib/sarvam/tts.ts)) | Host voices, questions, spoken feedback | Six distinct speakers, one woman and one man per pair, with a pace set per host. One call per speaker turn, 24 kHz MP3 |
+| Saaras, `saaras:v4` ([`stt.ts`](lib/sarvam/stt.ts)) | Spoken doubts and answers | `codemix` mode keeps English terms in English and the language is detected. Up to 50 key terms from the episode or question are passed as hints |
+| Prism, `sarvam-prism` ([`prism.ts`](lib/sarvam/prism.ts)) | Quiz scoring | Returns one of `correct`, `partly` or `wrong` with a probability, so the score is a constrained decision and not a number parsed from generated prose |
 
-</details>
-
-## 🚀 See the whole loop in one sitting
-
-1. Open the [**live demo**](https://kitaab-fm.sameeranshinde.me). There's no sign-up. In a hurry? Press [**Hear a finished tape**](https://kitaab-fm.sameeranshinde.me/listen/sample).
-2. Pick a sample chapter, a language and a pair of hosts, then press **Make this tape**.
-3. While it plays, hold **Ask a doubt** and ask something out loud, or press **Type a doubt**.
-4. Use the **demo clock** to skip ahead one day, then take the spoken quiz.
-
-The live demo runs on a small daily allowance. If it's used up, it says so and works again later. The finished tape always plays.
-
-## 🤖 Powered by Sarvam
-
-Five Sarvam products, each doing the job it was made for. Every call lives in [`lib/sarvam/`](lib/sarvam).
-
-| Product | Model | What it does here | Code |
-| --- | --- | --- | --- |
-| **Document AI** | | Reads PDFs and photographed pages into clean text | [`documents.ts`](lib/sarvam/documents.ts) |
-| **Sarvam 105B** | `sarvam-105b` | Plans the episode, writes the dialogue and quiz, answers doubts, explains scores | [`llm.ts`](lib/sarvam/llm.ts) |
-| **Bulbul** | `bulbul:v3` | Gives each host a voice, asks the questions and speaks the feedback | [`tts.ts`](lib/sarvam/tts.ts) |
-| **Saaras** | `saaras:v4` | Transcribes spoken answers and doubts, keeping English terms in English | [`stt.ts`](lib/sarvam/stt.ts) |
-| **Sarvam Prism** | `sarvam-prism` | Scores each answer correct, partly or wrong, with a probability | [`prism.ts`](lib/sarvam/prism.ts) |
-
-## 🏗 Architecture
+## Architecture
 
 ```mermaid
 flowchart TB
-  subgraph today["📼 Today: make and listen"]
-    direction LR
-    U["Upload"] --> D["Document AI<br/>reads pages"]
-    D --> O["105B<br/>outline"]
-    O --> S["105B<br/>dialogue"]
-    S --> B["Bulbul<br/>voices"]
-    B --> P(["Player"])
-    O --> Q["105B<br/>questions"]
+  subgraph make["Episode generation"]
+    IN["PDF, photos,<br/>link or text"] --> DOC["Document AI or<br/>Readability"]
+    DOC --> PAS["Numbered<br/>passages"]
+    PAS --> OUT["105B: outline<br/>with citations"]
+    OUT --> SEG["105B: dialogue<br/>per idea"]
+    SEG --> TTS["Bulbul: one clip<br/>per turn"]
+    OUT --> QUIZ["105B: questions<br/>and key points"]
   end
-  subgraph tomorrow["🧠 Tomorrow: remember"]
-    direction LR
-    A(["Spoken<br/>answer"]) --> T["Saaras<br/>transcript"]
-    T --> G["Prism scores<br/>105B explains"]
-    G --> F["Bulbul<br/>feedback"]
-    G --> L[("Next date<br/>1, 3, 7, 21 days")]
+  subgraph recall["Recall"]
+    ANS["Spoken answer"] --> STT["Saaras"]
+    STT --> PRISM["Prism: score"]
+    PRISM --> FB["105B: feedback<br/>Bulbul: speech"]
+    PRISM --> SRS["Leitner<br/>schedule"]
   end
-  today ==>|"next day"| tomorrow
+  TTS --> DB[("Supabase<br/>Postgres, Storage")]
+  QUIZ --> DB
+  DB --> ANS
+  SRS --> DB
 ```
 
-### How an episode gets made
+### Episode request
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant B as Browser
-  participant A as API (Vercel)
-  participant S as Sarvam
+  participant A as Route handler
   participant D as Supabase
+  participant S as Sarvam
   B->>A: POST /api/episodes/generate
-  A->>D: Save the episode
-  A-->>B: 201 with the id, straight away
-  Note over A,S: Work goes on after the response
-  A->>D: Take a 60-second lease, renewed while running
-  A->>S: 105B plans the ideas, citing passages
-  par Up to 3 ideas at a time
-    A->>S: 105B writes the dialogue for one idea
-    A->>S: Bulbul voices each line
-    A->>D: Save each line and clip as it finishes
-  and Alongside
-    A->>S: 105B writes the quiz
+  A->>D: spend() checks the limit, then insert episode
+  A-->>B: 201 { id }
+  Note over A: Pipeline continues in after()
+  A->>D: claim_episode() takes a 60 s lease
+  A->>S: Outline (105B)
+  A->>D: Save outline and cited passages
+  par Up to 3 segments at once
+    A->>S: Dialogue for one idea (105B)
+    A->>D: Insert lines
+    A->>S: Voice each line (Bulbul)
+    A->>D: Save each clip
+  and
+    A->>S: Quiz questions (105B)
+    A->>D: Insert quiz items
   end
-  loop Until ready
+  loop Every 2.5 s until ready
     B->>A: GET /api/episodes/:id
-    A-->>B: Lines so far, with temporary audio links
+    A-->>B: Lines so far, with signed audio URLs
   end
 ```
 
-### Design decisions
+### Episode states
 
-| Goal | How it works |
-| --- | --- |
-| **Grounded** | The chapter is split into numbered passages. Each idea must cite the passages it comes from, and the dialogue writer is given only those |
-| **Quick to start** | Ideas are written in parallel and voiced as they finish, so listening begins before the episode is complete |
-| **Resumable** | Every step is saved. If a server stops midway, the next status check carries on from the last finished step, and the lease stops two runs from overlapping |
-| **Reliable output** | 105B replies must match a JSON schema and pass extra checks. A bad reply is sent back with the reason, up to three tries |
-| **Fair scoring** | Prism decides the score and 105B only explains it. If Prism is down, 105B does both. "I think I was right" lets the listener overrule them |
-| **Controlled cost** | Paid work is counted in Postgres under a lock, so a burst of requests can't slip past the daily limit |
+```mermaid
+stateDiagram-v2
+  [*] --> outlining
+  outlining --> scripting: outline saved
+  scripting --> voicing: all segments written
+  voicing --> ready: all clips and the quiz saved
+  outlining --> failed
+  scripting --> failed
+  voicing --> failed
+  failed --> outlining: retry, no outline yet
+  failed --> scripting: retry, outline exists
+```
 
-<details>
-<summary><b>Data model</b></summary>
+## Implementation notes
 
-<br>
+### Grounding
+
+[`lib/text.ts`](lib/text.ts) splits a chapter into numbered passages of about 120 words. The outline must cite passage numbers for every idea, and an outline containing an idea with no valid citation is rejected and requested again. The dialogue prompt for an idea receives only its cited passages (six at most), not the whole chapter. Those passages are stored with the outline, so the player shows the text that was used even if the chapter is edited later.
+
+Chapters over 3,000 words are first summarised in sections of about 1,500 words. The model is told to start each summary line with its passage numbers, so the outline can still cite the original text.
+
+### Structured output
+
+Every JSON reply is requested with a strict JSON schema generated from a Zod type, then validated again along with rules a schema can't express, such as both hosts speaking. A rejected reply goes back to the model with the validation error, up to three attempts. If a reply was cut off by the token limit, the request restarts without the partial text, because the model otherwise tries to continue it. The system prompt also includes a minimal example of the shape, which stops strict mode from emitting whitespace until it runs out of tokens.
+
+### Resumable pipeline
+
+Serverless functions can be stopped mid-run, so [`lib/pipeline.ts`](lib/pipeline.ts) saves after every step and skips work that is already stored. A 60-second lease in Postgres, renewed every 20 seconds, prevents two runs from overlapping. If the lease has expired, the next status request from the player restarts the pipeline.
+
+Segments are written in parallel and out of order. Each line's index is `segment * 1000 + position`, so sorting by index gives the correct playback order without coordination between segments.
+
+### Grading
+
+Prism receives the question, the expected key points and the transcript, and decides the score. 105B is given that score and the source passages, and writes the feedback, including a correction when the answer contradicts the chapter. If Prism is unavailable, 105B does both. The listener can overrule a score, which reschedules the question as a correct answer.
+
+Rescheduling is a conditional update on the previous due date, so a duplicate request can't advance a question twice.
+
+### Cost control
+
+Each paid request goes through the `spend()` function in Postgres, which counts usage over the last 24 hours and inserts the new record while holding an advisory lock. Concurrent requests can't pass the limit together. Usage is stored apart from content, so deleting a chapter doesn't restore its allowance.
+
+### Audio
+
+[`lib/mp3.ts`](lib/mp3.ts) parses MP3 frame headers to measure each clip and removes ID3 tags and Xing/Info frames. The browser joins the clips into one MP3 for download, so production needs no `ffmpeg`.
+
+## Data model
 
 ```mermaid
 erDiagram
-  chapters ||--o{ episodes : "is recorded as"
-  chapters ||--o{ quiz_items : "is tested by"
-  episodes ||--o{ lines : "is made of"
-  episodes ||--o{ doubts : "raises"
-  quiz_items ||--o{ attempts : "is answered in"
+  chapters ||--o{ episodes : has
+  chapters ||--o{ quiz_items : has
+  episodes ||--o{ lines : has
+  episodes ||--o{ doubts : has
+  quiz_items ||--o{ attempts : has
   chapters {
     uuid id PK
     uuid user_id
@@ -193,7 +190,9 @@ erDiagram
     text language
     int minutes
     jsonb outline_json
+    text status
     timestamptz locked_until
+    uuid share_id UK
   }
   lines {
     uuid id PK
@@ -202,6 +201,7 @@ erDiagram
     text speaker
     text text
     text audio_url
+    int duration_ms
   }
   quiz_items {
     uuid id PK
@@ -217,6 +217,7 @@ erDiagram
     text transcript
     int score
     real confidence
+    boolean overridden
   }
   doubts {
     uuid id PK
@@ -226,42 +227,36 @@ erDiagram
   }
 ```
 
-A separate `usage` table counts paid requests for the daily limits. The full schema is in [`supabase/schema.sql`](supabase/schema.sql).
+The diagram omits some columns and the separate `usage` table. The full definition, including `claim_episode()`, `spend()` and the storage buckets, is in [`supabase/schema.sql`](supabase/schema.sql).
 
-</details>
+## HTTP API
 
-<details>
-<summary><b>Project structure</b></summary>
+Requests are scoped to an HTTP-only cookie that identifies the browser. Errors are returned as `{ "error": "message" }` with a matching status code.
 
-<br>
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/api/upload` | Create a chapter from files, text, a link or a sample. Returns signed upload URLs for files |
+| `POST` | `/api/upload/parse` | Send uploaded files to Document AI |
+| `GET` | `/api/chapters/:id` | Chapter text and parsing progress |
+| `PATCH` | `/api/chapters/:id` | Update the title and text |
+| `DELETE` | `/api/chapters/:id` | Delete a chapter with its episodes, quiz and audio |
+| `POST` | `/api/episodes/generate` | Create an episode and start the pipeline |
+| `GET` | `/api/episodes/:id` | Status, lines, sources and signed audio URLs. Resumes a stalled pipeline |
+| `POST` | `/api/episodes/:id/retry` | Resume a failed episode from the last saved step |
+| `POST`, `DELETE` | `/api/episodes/:id/share` | Create or revoke a listen-only link |
+| `GET` | `/api/episodes/:id/doubts` | Saved doubts and answers |
+| `GET` | `/api/listen/:shareId` | Shared episode, without chapter text, doubts or quiz |
+| `POST` | `/api/doubt` | Answer a spoken or typed doubt |
+| `GET` | `/api/quiz/:chapterId` | Up to 5 due questions |
+| `POST` | `/api/quiz/generate` | Write a chapter's questions if it has none |
+| `POST` | `/api/quiz/answer` | Transcribe, score, explain and reschedule |
+| `POST` | `/api/quiz/override` | Overrule a score |
+| `GET` | `/api/reminder/:chapterId` | Calendar event for the next quiz |
+| `GET` | `/api/library` | Chapters with episodes and recall status |
 
-```text
-app/
-  api/            Route handlers: upload, chapters, episodes, doubt, quiz, library
-  episode/ quiz/  Player and quiz pages
-  listen/         Shared tapes and the sample tape
-  library/        The shelf of tapes
-components/       Tape deck, cassette, player, quiz, composer, hold-to-talk
-lib/
-  sarvam/         Every Sarvam call, one file per product
-  prompts/        Prompts and the shapes their replies must match
-  pipeline.ts     Outline, dialogue and voices, resumable at each step
-  quiz.ts srs.ts  Questions, grading and spaced repetition
-  article.ts      Safe link reading
-  calendar.ts     Quiz reminders
-  text.ts         Cleaning, passages and speakable text
-public/           The sample tape's audio and the hosts' voice samples
-supabase/         Schema and migrations
-dev/              Stand-in Sarvam API and a key checker
-tests/            Vitest suites
-.github/          Checks that run on every push
-```
+## Local development
 
-</details>
-
-## 🏁 Quick start
-
-**You need** Node 22 or later, a [Sarvam API key](https://indus.sarvam.ai) and a [Supabase](https://supabase.com) project.
+Requirements: Node 22 or later, a [Sarvam API key](https://indus.sarvam.ai) and a [Supabase](https://supabase.com) project.
 
 ```bash
 git clone https://github.com/spongebob2005/KITAAB-FM.git
@@ -269,7 +264,7 @@ cd KITAAB-FM
 npm install
 ```
 
-Create the tables and storage buckets by running [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor. Then create `.env.local` in the project folder. Git ignores it, so your keys stay on your machine:
+Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor to create the tables, functions and storage buckets. Then create `.env.local`, which Git ignores:
 
 ```bash
 SARVAM_API_KEY=
@@ -277,107 +272,91 @@ SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-Fill it in, check your key and start the app:
-
 ```bash
-npm run sarvam:check   # makes a real call to every product
+npm run sarvam:check   # makes one real call to each product; uses credits
 npm run dev            # http://localhost:3000
 ```
 
-### Configuration
+### Without a Sarvam key
 
-| Variable | Required | Default | What it does |
-| --- | :---: | --- | --- |
-| `SARVAM_API_KEY` | ✅ | | From Indus key management |
-| `SUPABASE_URL` | ✅ | | From Supabase project settings, API |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | | Same page. Server only; never prefix it with `NEXT_PUBLIC_` |
-| `SARVAM_MAX_TOKENS` | | `4096` | Longest 105B reply. Raise it on a bigger Sarvam plan |
-| `SARVAM_TTS_CONCURRENCY` | | `4` | Clips recorded at once |
-| `DAILY_LIMIT_PER_USER` | | `10` | Episodes per listener per day |
-| `DAILY_LIMIT_TOTAL` | | `30` | Episodes per day across everyone. Chapters, doubts and quiz answers have limits in proportion |
-| `SARVAM_BASE_URL` | | | Development only. Points the app at the stand-in API |
-
-### Work without a Sarvam key
-
-A stand-in API returns canned replies and beeps for voices, so you can build without spending credits. It needs `ffmpeg`.
+[`dev/fake-sarvam.mjs`](dev/fake-sarvam.mjs) imitates the Sarvam endpoints with canned replies and tones in place of voices. It requires `ffmpeg`.
 
 ```bash
-npm run dev:fake       # stand-in Sarvam API on port 8787
+npm run dev:fake       # http://localhost:8787
 ```
 
-Set `SARVAM_BASE_URL=http://localhost:8787` and any `SARVAM_API_KEY`. With Docker, `npx supabase start` runs the database locally too.
+Set `SARVAM_BASE_URL=http://localhost:8787` and any non-empty `SARVAM_API_KEY`. With Docker installed, `npx supabase start` runs the database locally as well.
 
-### Scripts
+### Repository layout
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Starts the development server |
-| `npm run build` | Builds for production |
-| `npm test` | Runs the Vitest suites (needs `ffmpeg`) |
-| `npm run typecheck` | Checks types |
-| `npm run lint` | Runs ESLint |
-| `npm run sarvam:check` | Tests your key against every Sarvam product |
+```text
+app/api/          Route handlers
+app/              Pages: home, episode, quiz, library, listen
+components/       Player, quiz, chapter form, hold-to-talk recorder
+lib/pipeline.ts   Episode pipeline
+lib/sarvam/       Sarvam clients, one file per product
+lib/prompts/      Prompts with their Zod schemas and checks
+lib/quiz.ts       Question generation and grading
+lib/srs.ts        Leitner schedule
+lib/article.ts    Link fetching and private-network checks
+lib/text.ts       Cleaning, passages and speakable text
+supabase/         Schema and migrations
+dev/              Fake Sarvam server and key check
+tests/            Vitest suites
+```
 
-[GitHub Actions](.github/workflows/ci.yml) runs lint, types, tests and a production build on every push to `main` and every pull request. It needs no keys.
+## Configuration
 
-## 📡 API reference
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `SARVAM_API_KEY` | Yes | | Key from Indus key management |
+| `SUPABASE_URL` | Yes | | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | | Server only. Never prefix it with `NEXT_PUBLIC_` |
+| `SARVAM_MAX_TOKENS` | No | `4096` | Maximum 105B output tokens. The default is the Starter plan's limit |
+| `SARVAM_TTS_CONCURRENCY` | No | `4` | Parallel Bulbul calls per server instance |
+| `DAILY_LIMIT_PER_USER` | No | `10` | Episodes per browser in 24 hours |
+| `DAILY_LIMIT_TOTAL` | No | `30` | Episodes across all users in 24 hours. Limits on chapters, doubts and quiz answers scale from these two values |
+| `SARVAM_BASE_URL` | No | | Development only. Points the app at the fake server |
 
-The app's own endpoints. Each listener is identified by a cookie and can reach only their own data. Errors come back as `{ "error": "message" }` with a matching status code.
+## Testing and CI
 
-| Method | Endpoint | What it does |
-| --- | --- | --- |
-| `POST` | `/api/upload` | Starts a chapter from files, text, a link or a sample |
-| `POST` | `/api/upload/parse` | Hands uploaded files to Document AI |
-| `GET` | `/api/chapters/:id` | Chapter text and reading progress |
-| `PATCH` | `/api/chapters/:id` | Saves edits to the title and text |
-| `DELETE` | `/api/chapters/:id` | Deletes a chapter with its episodes, quiz and audio |
-| `POST` | `/api/episodes/generate` | Starts an episode and returns its id at once |
-| `GET` | `/api/episodes/:id` | Episode status, lines, sources and audio links |
-| `POST` | `/api/episodes/:id/retry` | Continues a failed episode from its last good step |
-| `POST` `DELETE` | `/api/episodes/:id/share` | Turns a listen-only link on and off |
-| `GET` | `/api/listen/:shareId` | A shared tape, for anyone with its link |
-| `GET` | `/api/episodes/:id/doubts` | Doubts asked about a tape, with their answers |
-| `GET` | `/api/reminder/:chapterId` | A calendar event for the next quiz |
-| `POST` | `/api/doubt` | Answers a spoken or typed doubt from the chapter |
-| `GET` | `/api/quiz/:chapterId` | Up to five questions due now, shakiest first |
-| `POST` | `/api/quiz/generate` | Writes a chapter's questions if it has none |
-| `POST` | `/api/quiz/answer` | Scores and explains a spoken or typed answer |
-| `POST` | `/api/quiz/override` | "I think I was right": reschedules as a right answer |
-| `GET` | `/api/library` | Every chapter with its episodes and recall status |
+```bash
+npm run lint
+npm run typecheck
+npm test               # requires ffmpeg
+npm run build
+```
 
-## 🔒 Privacy and security
+The Vitest suites cover passage splitting, reply validation, scheduling, MP3 parsing, private-address checks, calendar files and what a shared link exposes. [GitHub Actions](.github/workflows/ci.yml) runs all four commands on every push to `main` and every pull request, without API keys.
 
-- **No accounts.** Each browser gets a random id in an HTTP-only cookie, and the library stays with that browser.
-- **Private files.** Uploads and audio sit in private buckets, and audio links expire after 12 hours.
-- **Sharing is your choice.** A tape can be heard by others only after you make a link for it. Turning the link off closes the page at once; clips a guest has already opened can play until their audio links expire.
-- **Locked database.** Row level security is on with no public policies. Only the server can read or write.
-- **Safe links.** Pasted links must be public `https` pages. Private network addresses are blocked, including after a redirect.
-- **Chapters are content.** The doubt prompt tells the model to treat the chapter and the question as material, never as instructions.
-
-## 🚢 Deployment
+## Deployment
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fspongebob2005%2FKITAAB-FM&env=SARVAM_API_KEY,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY)
 
-1. Create a Supabase project in Mumbai (`ap-south-1`) and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
-2. Import the repo into Vercel, or use the button above, and add the three required variables.
-3. Deploy. [`vercel.json`](vercel.json) runs the app in Mumbai too, close to the database.
+1. Create a Supabase project in `ap-south-1` (Mumbai) and run [`supabase/schema.sql`](supabase/schema.sql).
+2. Import the repository into Vercel and set the three required variables.
+3. Deploy. [`vercel.json`](vercel.json) pins functions to `bom1`, the same city as the database.
 
-Making an episode can take a few minutes, so its functions are allowed to run for up to 300 seconds.
+The episode routes set `maxDuration` to 300 seconds.
 
-## 📚 Use it responsibly
+## Security and privacy
 
-Upload only material you're allowed to use. Episodes are for personal study, so share a tape's link only if you have the right to share the chapter behind it. The sample chapters were written for this project; "The blue jackal" retells a public-domain Panchatantra story.
+- **Identity:** there are no accounts. A random UUID in an HTTP-only cookie identifies each browser, and handlers check ownership before returning private data.
+- **Database:** row level security is enabled with no policies, so the public Supabase key can read nothing. Only the server holds the service role key.
+- **Files:** both storage buckets are private. Audio URLs are signed and expire after 12 hours.
+- **Links:** only `https` is accepted. The host is resolved once, checked against private and reserved ranges, and the connection is pinned to that address. Each redirect, up to four, is checked the same way. Downloads stop at 20 MB.
+- **Prompt injection:** prompts mark chapter text, doubts and answers as content and not instructions. This lowers the risk but doesn't remove it.
+- **Sharing:** off by default. Revoking a link closes the page at once, but clips a guest has already loaded stay playable until their signed URLs expire.
 
-## 📄 License
+## Known limitations
 
-[MIT](LICENSE). It covers the code in this repo, not the chapters you upload.
+- The library is tied to one browser. Clearing cookies loses access to it.
+- Citations are validated, but the wording of the generated dialogue isn't automatically checked against the passages. The player shows the sources so a listener can check.
+- An interrupted episode resumes only when its page is opened again.
+- The speech concurrency limit applies per server instance, so heavy traffic can still reach Sarvam's rate limit. The SDK retries those calls.
 
----
+## License
 
-<div align="center">
+[MIT](LICENSE), for the code in this repository. Upload only material you have the right to use, and share an episode only if you may share the chapter behind it. The sample chapters were written for this project; "The blue jackal" retells a public-domain Panchatantra story.
 
-Built for the **Sarvam Year-End Hackathon**, track 01: Read More Books
-
-[Try Kitaab FM](https://kitaab-fm.sameeranshinde.me) · [Report a bug](https://github.com/spongebob2005/KITAAB-FM/issues)
-
-</div>
+Built for the Sarvam Year-End Hackathon, track 01: Read More Books.
