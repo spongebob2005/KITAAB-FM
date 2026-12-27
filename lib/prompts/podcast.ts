@@ -2,6 +2,11 @@ import { z } from "zod";
 import { PLAN, WORDS_PER_MINUTE, languageOf, styleOf, type Host, type Minutes, type Speaker } from "../config";
 import { numbered } from "../text";
 
+/** Written Tamil differs a lot from spoken Tamil, and a test tape slid into it as soon as definitions came up. */
+const SPOKEN: Record<string, string> = {
+  tamil: "Use spoken Tamil from the first line to the last, in definitions and recaps too: சொல்றோம், இருக்கணும், பத்தி, அப்படின்னு. Never the written forms சொல்கிறோம், இருக்க வேண்டும், பற்றி, என்று.",
+};
+
 /** How each language should sound and be written. Bulbul reads native script best. */
 export function languageRules(id: string): string {
   const { name, native } = languageOf(id);
@@ -9,7 +14,8 @@ export function languageRules(id: string): string {
     id === "hinglish"
       ? "Hinglish: everyday Hindi in Devanagari script, freely mixed with English words in Latin script, the way college students talk. Hindi words are always in Devanagari (करना, और), never in Latin letters (karna, aur)."
       : `${name} (${native}), written in its native script. Everyday spoken ${name}, never textbook ${name}.`;
-  return `Language: ${script}
+  const spoken = SPOKEN[id];
+  return `Language: ${script}${spoken ? `\n${spoken}` : ""}
 Keep technical terms in English, in Latin letters, inside the sentence (normalization, photosynthesis). Never translate or transliterate them.`;
 }
 
@@ -22,6 +28,12 @@ const SAMPLE_LINES: Record<string, string> = {
 "रुको, पानी तो सौ डिग्री पर ही उबलता है ना? यहाँ क्या बदल गया?"`,
   marathi: `"बघ, pressure cooker मध्ये पाणी शंभर degree ला उकळत नाही, म्हणून डाळ इतक्या लवकर शिजते."
 "थांब, पाणी तर शंभर degree लाच उकळतं ना? मग इथे काय बदललं?"`,
+  bengali: `"দেখো, pressure cooker-এ জল একশো degree-তে ফোটে না, তাই ডাল এত তাড়াতাড়ি সেদ্ধ হয়ে যায়।"
+"দাঁড়াও, জল তো একশো degree-তেই ফোটে, না? এখানে কী বদলে গেল?"`,
+  tamil: `"பாரு, pressure cooker-ல தண்ணி நூறு degree-ல கொதிக்காது, அதனாலதான் பருப்பு இவ்ளோ சீக்கிரம் வெந்துடுது."
+"இரு, தண்ணி நூறு degree-லதானே கொதிக்கும்? இங்க என்ன மாறுச்சு?"`,
+  kannada: `"ನೋಡು, pressure cooker ನಲ್ಲಿ ನೀರು ನೂರು degree ಗೆ ಕುದಿಯಲ್ಲ, ಅದಕ್ಕೇ ಬೇಳೆ ಇಷ್ಟು ಬೇಗ ಬೇಯುತ್ತೆ."
+"ಇರು, ನೀರು ನೂರು degree ಗೇ ಕುದಿಯುತ್ತೆ ಅಲ್ವಾ? ಇಲ್ಲಿ ಏನು ಬದಲಾಯ್ತು?"`,
 };
 
 /** The openings of the sample lines, long enough that no real line starts the same way by chance. */
@@ -92,6 +104,30 @@ export function checkSegment(segment: z.infer<typeof Segment>): string | null {
   const copied = segment.lines.find((l) => SAMPLE_OPENINGS.some((opening) => l.text.includes(opening)));
   if (copied) return `"${copied.text}" is copied from the tone sample. Replace it, and any reply to it, with lines about this idea.`;
   return null;
+}
+
+const SCRIPTS: Record<string, string> = {
+  hinglish: "Devanagari", hindi: "Devanagari", marathi: "Devanagari", bengali: "Bengali", tamil: "Tamil", telugu: "Telugu",
+  kannada: "Kannada", malayalam: "Malayalam", gujarati: "Gujarati", punjabi: "Gurmukhi", odia: "Oriya",
+};
+
+/** Finds words in some other language's script, which the voice can't read. Words the chapter itself quotes are fine. */
+export function strayWords(segment: z.infer<typeof Segment>, language: string, source: string): string | null {
+  const expected = [SCRIPTS[language], "Latin", "Greek", "Common", "Inherited"].map((s) => `\\p{Script=${s}}`).join("");
+  const stray = segment.lines.flatMap((l) => l.text.match(new RegExp(`[^${expected}]+`, "gu")) ?? []).filter((w) => !source.includes(w));
+  return stray.length ? `These words are in the wrong script: ${[...new Set(stray)].join(", ")}. Write them in ${languageOf(language).name}.` : null;
+}
+
+/** The checks for one segment. A stray word is sent back once, but never costs the listener the whole tape. */
+export function segmentCheck(language: string, source: string) {
+  let asked = false;
+  return (segment: z.infer<typeof Segment>): string | null => {
+    const problem = checkSegment(segment);
+    if (problem || asked) return problem;
+    const stray = strayWords(segment, language, source);
+    asked = stray !== null;
+    return stray;
+  };
 }
 
 /** One idea at a time: keeps each reply inside the token limit and lets segments be written in parallel. */

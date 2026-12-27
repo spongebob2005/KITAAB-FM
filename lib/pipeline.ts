@@ -3,7 +3,7 @@ import { explain } from "./api";
 import { PLAN, languageOf, styleOf } from "./config";
 import { db, rows, saveAudio, type Chapter, type Episode, type Line } from "./db";
 import { limiter } from "./pool";
-import { Outline, Segment, checkOutline, checkSegment, outlinePrompt, segmentPrompt, summaryPrompt } from "./prompts/podcast";
+import { Outline, Segment, checkOutline, outlinePrompt, segmentCheck, segmentPrompt, summaryPrompt } from "./prompts/podcast";
 import { ensureQuiz } from "./quiz";
 import { chatJson, chatText } from "./sarvam/llm";
 import { speak } from "./sarvam/tts";
@@ -106,7 +106,7 @@ async function writeSegment(episode: Episode, outline: Outline, index: number, p
   const { language, style, minutes } = episode;
   const segment = await chatJson("segment", Segment, segmentPrompt({ outline, index, passages, language, style, minutes }), {
     temperature: 0.8,
-    check: checkSegment,
+    check: segmentCheck(language, passages.join("\n")),
   });
   const { hosts } = styleOf(style);
   const lines = mergeTurns(segment.lines).map(({ speaker, text }, i) => ({

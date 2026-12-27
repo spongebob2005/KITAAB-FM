@@ -5,7 +5,7 @@ import { z } from "zod";
 import { STYLES } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
 import { limiter, once } from "@/lib/pool";
-import { Outline, Segment, checkSegment, segmentPrompt } from "@/lib/prompts/podcast";
+import { Outline, Segment, checkSegment, languageRules, segmentCheck, segmentPrompt, strayWords } from "@/lib/prompts/podcast";
 import { parse, schemaFor, skeleton } from "@/lib/sarvam/llm";
 import { addDays, recallStatus, schedule, whenDue } from "@/lib/srs";
 import { fixGender, mergeTurns, pagesToText, speakable, tableToText, tidy, titleFrom, toPassages, toSections, wordCount } from "@/lib/text";
@@ -252,6 +252,27 @@ describe("segmentPrompt", () => {
     });
     expect(checkSegment(script("बघ, pressure cooker मध्ये पाणी शंभर degree ला उकळत नाही, म्हणून डाळ शिजते."))).toContain("copied");
     expect(checkSegment(script("बघ, pressure cooker मध्ये भात लवकर होतो."))).toBeNull();
+  });
+  it("notices words in another language's script", () => {
+    const line = (text: string) => ({ lines: [{ speaker: "B" as const, text }] });
+    // From a real Bengali tape: "এমনি" came back in Odia letters.
+    expect(strayWords(line("কিন্তু কেন ଏମିତି করতে হবে?"), "bengali", "")).toContain("ଏମିତି");
+    expect(strayWords(line("কিন্তু কেন normalization করতে হবে? π, 1NF। 👍"), "bengali", "")).toBeNull();
+    expect(strayWords(line("देखो, normalization क्यों?"), "hinglish", "")).toBeNull();
+    // A word the chapter itself quotes is meant to be there.
+    expect(strayWords(line("মানে सत्यमेव जयते।"), "bengali", "The motto is सत्यमेव जयते.")).toBeNull();
+  });
+  it("sends a stray word back once, then lets the tape go on", () => {
+    const lines = ["ক", "ଏମିତି", "খ", "গ"].map((text, i) => ({ speaker: i % 2 ? ("B" as const) : ("A" as const), text }));
+    const check = segmentCheck("bengali", "");
+    expect(check({ lines })).toContain("wrong script");
+    expect(check({ lines })).toBeNull();
+    expect(check({ lines: lines.slice(0, 2) })).toContain("longer");
+  });
+  it("asks for spoken Tamil, not the written kind", () => {
+    expect(languageRules("tamil")).toContain("இருக்கணும்");
+    expect(languageRules("bengali")).not.toContain("இருக்கணும்");
+    for (const language of ["tamil", "kannada", "bengali"]) expect(write(language, 0).system).toContain("Match the tone");
   });
   it("says goodbye only at the end", () => {
     expect(write("marathi", 1).user).toContain("signs off");
