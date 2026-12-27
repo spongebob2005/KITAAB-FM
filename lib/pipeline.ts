@@ -64,11 +64,15 @@ async function makeEpisode(id: string) {
     }).then(async (lines) => {
       if (--toWrite === 0) await update(id, { status: "voicing" });
       // Voice each segment as soon as it's written: listening can start before the rest is done.
-      await Promise.all(lines.filter((l) => !l.audio_url).map((line) => voiceLine(episode, line, run)));
+      await settle(lines.filter((l) => !l.audio_url).map((line) => voiceLine(episode, line, run)));
     }),
   );
-  // Let everything settle before reporting a failure, so finished clips are kept for the retry.
-  const results = await Promise.allSettled([...segments, quiz]);
+  await settle([...segments, quiz]);
+}
+
+/** Lets everything finish before reporting a failure, so clips already being made are kept for the retry. */
+async function settle(tasks: Promise<unknown>[]) {
+  const results = await Promise.allSettled(tasks);
   const failed = results.find((r) => r.status === "rejected");
   if (failed) throw failed.reason;
 }

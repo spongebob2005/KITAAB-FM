@@ -339,7 +339,7 @@ npm test               # requires ffmpeg
 npm run build
 ```
 
-The Vitest suites cover passage splitting, reply validation, scheduling, MP3 parsing, private-address checks, calendar files and what a shared link exposes. [GitHub Actions](.github/workflows/ci.yml) runs all four commands on every push to `main` and every pull request, without API keys.
+The Vitest suites cover passage splitting, reply validation, scheduling, MP3 parsing, private-address checks, calendar files and what a shared link exposes. [`tests/recovery.test.ts`](tests/recovery.test.ts) stops the pipeline before and after every database, storage and Sarvam call it makes, then checks that the next run completes the episode without repeating saved work. [GitHub Actions](.github/workflows/ci.yml) runs all four commands on every push to `main` and every pull request, without API keys.
 
 ## Deployment
 
