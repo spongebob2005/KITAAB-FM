@@ -157,7 +157,7 @@ Chapters over 3,000 words are first summarised in sections of about 1,500 words.
 
 ### Structured output
 
-Every JSON reply is requested with a strict JSON schema generated from a Zod type, then validated again along with rules a schema can't express, such as both hosts speaking. A rejected reply goes back to the model with the validation error, up to three attempts. If a reply was cut off by the token limit, the request restarts without the partial text, because the model otherwise tries to continue it. The system prompt also includes a minimal example of the shape, which stops strict mode from emitting whitespace until it runs out of tokens.
+Every JSON reply is requested with a strict JSON schema generated from a Zod type, then validated again along with rules a schema can't express, such as both hosts speaking. A rejected reply goes back to the model with the validation error, up to three attempts. Dialogue with words in another language's script, which the voice can't read, is sent back once; if it happens again the lines are kept, so a stray word can't fail the episode. If a reply was cut off by the token limit, the request restarts without the partial text, because the model otherwise tries to continue it. The system prompt also includes a minimal example of the shape, which stops strict mode from emitting whitespace until it runs out of tokens.
 
 ### Resumable pipeline
 
@@ -362,8 +362,9 @@ The episode routes set `maxDuration` to 300 seconds.
 
 ## Known limitations
 
+- Full episodes have been generated and checked in Hinglish, Marathi, Tamil, Kannada and Bengali. Hindi, Telugu, Malayalam, Gujarati, Punjabi and Odia use the same pipeline but haven't had that check, and all of these except Hindi also lack example lines for tone in the prompt. No fluent speaker has reviewed the Tamil, Kannada or Bengali episodes yet.
 - The library is tied to one browser. Clearing cookies loses access to it.
-- Citations are validated, but the wording of the generated dialogue isn't automatically checked against the passages. The player shows the sources so a listener can check.
+- Citations are validated, but the wording of the generated dialogue isn't automatically checked against the passages. One Tamil test episode stated a database dependency incorrectly. The player shows the sources so a listener can check.
 - An interrupted episode resumes only when its page is opened again.
 - The speech concurrency limit applies per server instance, so heavy traffic can still reach Sarvam's rate limit. The SDK retries those calls.
 
