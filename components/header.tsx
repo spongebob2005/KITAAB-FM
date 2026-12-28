@@ -23,7 +23,15 @@ export function Header({ daysAhead }: { daysAhead: number }) {
         </div>
       )}
       <div className="page flex items-center gap-2 py-4">
-        <Link href="/" className="display mr-auto text-2xl whitespace-nowrap" translate="no">
+        <Link href="/" className="display mr-auto flex items-center gap-2.5 text-2xl whitespace-nowrap" translate="no">
+          {/* The site's icon, without its yellow square. */}
+          <svg viewBox="3 7 26 18" className="mb-1.5 w-9 shrink-0 max-sm:hidden" aria-hidden>
+            <rect x="3" y="7" width="26" height="18" rx="2.5" fill="var(--color-ink)" />
+            <path d="M5.500 9.500h21v11h-21z" fill="var(--color-paper)" />
+            <rect x="8" y="12" width="16" height="6" rx="3" fill="var(--color-rani)" />
+            <circle cx="11.500" cy="15" r="1.800" fill="var(--color-paper)" />
+            <circle cx="20.500" cy="15" r="1.800" fill="var(--color-paper)" />
+          </svg>
           Kitaab FM
         </Link>
         {/* Sits before the links, so they don't move when the count arrives. */}

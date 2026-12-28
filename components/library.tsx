@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Cassette } from "@/components/cassette";
 import { PlusIcon } from "@/components/icons";
+import { RecallTrack } from "@/components/recall-track";
 import { TimeTravel } from "@/components/time-travel";
 import { api, messageOf, seenTapes, useApi } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
@@ -42,7 +43,9 @@ export function Library() {
         </div>
       ) : (
         <>
-          <ul className="mt-7 grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-2">
+          {/* With one chapter, the line beside its tapes already says this. */}
+          {data.chapters.length > 1 && <p className="mt-3 max-w-[60ch] text-lg">{waiting(data.chapters)}</p>}
+          <ul className="mt-8 grid gap-y-14">
             {/* What needs another round today comes first. */}
             {[...data.chapters]
               .sort((a, b) => Number(b.recall === "due") - Number(a.recall === "due"))
@@ -57,6 +60,13 @@ export function Library() {
       )}
     </div>
   );
+}
+
+/** What needs doing today, across every chapter. */
+function waiting(chapters: Chapter[]): string {
+  const due = chapters.reduce((sum, c) => sum + c.dueCount, 0);
+  if (due > 0) return `${due} ${due === 1 ? "question is" : "questions are"} ready for another round today.`;
+  return "Nothing to answer today. Questions come back when you're about to forget them.";
 }
 
 /** An empty place on the shelf. */
@@ -99,7 +109,7 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
   };
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <li className="min-w-0">
+    <li className="grid min-w-0 gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
       <ul className="shelf flex gap-5 overflow-x-auto overscroll-x-contain sm:flex-wrap" aria-label={`Tapes from ${c.title}`}>
         {c.episodes.map((e) => (
           <li key={e.id} className="w-[min(15rem,66vw)] shrink-0">
@@ -136,17 +146,15 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
           </Link>
         </li>
       </ul>
-      <div className="mt-4 space-y-2">
-        <h2 className="text-2xl leading-tight font-bold wrap-anywhere">{c.title}</h2>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          {c.questions.length > 0 && <Levels questions={c.questions} />}
-          <p className={c.recall === "due" ? "font-bold" : ""}>{recallText(c, now)}</p>
-          {c.recall === "due" && (
-            <Link className="btn btn-main" href={`/quiz/${c.id}`}>
-              Rewind and recall
-            </Link>
-          )}
-        </div>
+      <div className="min-w-0">
+        <h2 className="display text-[clamp(1.45rem,2.4vw,2rem)] leading-[1.3] wrap-anywhere">{c.title}</h2>
+        <p className={`mt-1 mb-3 text-lg ${c.recall === "due" ? "font-bold" : ""}`}>{recallText(c, now)}</p>
+        {c.questions.length > 0 && <RecallTrack questions={c.questions} />}
+        {c.recall === "due" && (
+          <Link className="btn btn-main mt-4 min-h-12 px-6 text-lg" href={`/quiz/${c.id}`}>
+            Rewind and recall
+          </Link>
+        )}
         <div className="flex flex-wrap items-center gap-x-5 text-sm">
           {asking ? (
             <span role="group" aria-label={`Delete ${c.title}?`} className="flex flex-wrap items-center gap-x-5">
@@ -172,21 +180,5 @@ function Row({ chapter: c, now, onDeleted }: { chapter: Chapter; now: Date; onDe
         )}
       </div>
     </li>
-  );
-}
-
-/** Recording levels: one column per question, with a light for each Leitner box it has reached. */
-function Levels({ questions }: { questions: Chapter["questions"] }) {
-  const strong = questions.filter((q) => q.box === 4).length;
-  return (
-    <div role="img" aria-label={`${strong} of ${questions.length} questions remembered`} className="flex gap-1 rounded-lg bg-ink p-2">
-      {questions.map((q, i) => (
-        <span key={i} title={`${q.idea}: ${["asked daily", "every 3 days", "weekly", "remembered"][q.box - 1]}`} className="flex flex-col gap-[3px]">
-          {[4, 3, 2, 1].map((box) => (
-            <span key={box} className={`h-1.5 w-4 rounded-[1px] ${q.box < box ? "bg-white/20" : box === 4 ? "bg-level" : "bg-haldi"}`} />
-          ))}
-        </span>
-      ))}
-    </div>
   );
 }

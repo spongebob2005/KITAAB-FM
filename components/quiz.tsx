@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cassette } from "@/components/cassette";
 import { Deck } from "@/components/deck";
 import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
+import { Mark } from "@/components/mark";
 import { Reminder } from "@/components/reminder";
 import { TimeTravel } from "@/components/time-travel";
 import { TypeForm } from "@/components/type-form";
@@ -14,7 +15,7 @@ import type { AnswerView, QuizView } from "@/lib/views";
 
 const SHORT = ["Not yet", "Partly", "Right"] as const;
 const VERDICTS = ["Not yet", "Partly right", "Right"] as const;
-const heading = "display text-[clamp(1.7rem,3.4vw,2.7rem)] leading-tight outline-none wrap-anywhere";
+const heading = "display text-[clamp(1.8rem,4vw,3.3rem)] leading-tight outline-none wrap-anywhere";
 
 export function Quiz({ chapterId }: { chapterId: string }) {
   const { data: quiz, error } = useApi<QuizView>(`/api/quiz/${chapterId}`);
@@ -93,7 +94,7 @@ export function Quiz({ chapterId }: { chapterId: string }) {
         }
       >
         <h1 className={heading}>What stayed with you?</h1>
-        <p className="mt-3 text-lg wrap-anywhere">
+        <p className="mt-4 max-w-[44ch] text-lg wrap-anywhere md:text-xl md:leading-normal">
           {total} spoken {total === 1 ? "question" : "questions"} on {quiz.chapter.title}. Answer out loud, in any language. Your own words are fine.
         </p>
       </TapeDeck>
@@ -155,12 +156,13 @@ export function Quiz({ chapterId }: { chapterId: string }) {
         <Inlay>
           <Reminder chapterId={chapterId} />
           <h2 className="display mt-6 text-2xl leading-normal">Your answers</h2>
-          <ul className="mt-2 max-w-3xl">
+          <ul className="mt-2 max-w-4xl">
             {quiz.questions.map((q) => {
               const score = answers[q.id]?.score;
               return (
                 <li key={q.id} className="flex gap-4 border-b-[1.5px] border-rule pt-3 pb-2">
-                  <span className={`w-20 shrink-0 font-bold ${score === 2 ? "" : "text-rani"}`}>
+                  <span className="flex w-28 shrink-0 items-start gap-2 font-bold">
+                    {score === undefined ? <span className="size-7" /> : <Mark score={score} className="-mt-1 size-7" />}
                     {score === undefined ? "Skipped" : SHORT[score]}
                   </span>
                   <span className="min-w-0 wrap-anywhere">
@@ -229,11 +231,12 @@ function TapeDeck({
 }) {
   return (
     <Deck
+      words
       color={tape.language ? languageOf(tape.language).color : undefined}
       tape={<Cassette key={tape.progress} {...tape} motion={motion} />}
       keys={keys}
     >
-      <div className="min-h-52 md:min-h-72">{children}</div>
+      <div className="min-h-52 md:min-h-[clamp(19rem,calc(100svh-27rem),25rem)]">{children}</div>
     </Deck>
   );
 }
@@ -353,7 +356,7 @@ function Question({
         }
       >
         {place}
-        <FocusedHeading className="mt-1 text-[clamp(1.4rem,2.6vw,2.1rem)] leading-snug font-bold outline-none wrap-anywhere">
+        <FocusedHeading className={`mt-1 leading-snug font-bold outline-none wrap-anywhere ${question.question.length > 110 ? "text-[clamp(1.35rem,2.5vw,2rem)]" : "text-[clamp(1.55rem,3.4vw,2.8rem)]"}`}>
           {question.question}
         </FocusedHeading>
         {talk.phase === "recording" ? (
@@ -409,8 +412,11 @@ function Question({
       >
         {place}
         <div className="arrive">
-          <FocusedHeading>{VERDICTS[answer.score]}</FocusedHeading>
-          <p className="mt-2 text-lg wrap-anywhere">{answer.feedback}</p>
+          <div className="flex items-center gap-4">
+            <Mark score={answer.score} className="size-14 md:size-20" />
+            <FocusedHeading>{VERDICTS[answer.score]}</FocusedHeading>
+          </div>
+          <p className="mt-3 text-lg wrap-anywhere md:text-xl md:leading-normal">{answer.feedback}</p>
         </div>
         <p className="mt-3 text-soft">
           Comes back {whenDue(answer.nextDue, today)}.

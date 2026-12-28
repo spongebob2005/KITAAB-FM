@@ -31,22 +31,27 @@ export function Deck({
   keys,
   children,
   ref,
+  words = false,
 }: {
   tape: React.ReactNode;
   color?: string;
   keys: React.ReactNode;
   children: React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
+  /** For the quiz: a smaller tape, more room for the words, and the deck fills the screen when nothing follows it. */
+  words?: boolean;
 }) {
   const bed = useRef<HTMLDivElement>(null);
   const bedSeen = useOnScreen(bed);
   return (
     // With nothing below the deck, a phone's keys would cover the end of it.
-    <div className="page pb-10 sm:pb-14 max-md:last:pb-32">
+    <div className={`page pb-10 sm:pb-14 max-md:last:pb-32 ${words ? "flex flex-col last:grow" : ""}`}>
       <Ground color={color} />
-      <div ref={ref} data-deck className="deck">
-        <div className="grid gap-x-9 gap-y-4 md:grid-cols-[minmax(0,1.06fr)_minmax(0,1fr)]">
-          <div className="deck-well self-start">{tape}</div>
+      <div ref={ref} data-deck className={`deck ${words ? "max-md:grow" : ""}`}>
+        <div
+          className={`grid gap-x-9 gap-y-4 ${words ? "md:grid-cols-[minmax(0,0.68fr)_minmax(0,1fr)]" : "md:grid-cols-[minmax(0,1.06fr)_minmax(0,1fr)]"}`}
+        >
+          <div className={`deck-well self-start ${words ? "max-md:mx-auto max-md:w-[min(100%,34svh)]" : ""}`}>{tape}</div>
           <div className="flex min-w-0 flex-col px-1 md:pt-2 md:pr-2">{children}</div>
         </div>
         <div ref={bed} className="deck-bed">

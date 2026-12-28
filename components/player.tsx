@@ -25,7 +25,7 @@ const lineSize = (text: string) =>
   text.length > 150 ? "text-lg md:text-xl" : text.length > 90 ? "text-xl md:text-2xl" : "text-xl md:text-[clamp(1.5rem,2.5vw,2.1rem)]";
 /** Room for the display's usual contents, so the keys stay put as they change. */
 const displaySize = "min-h-44 md:min-h-60 lg:min-h-72";
-const speakerColor = { A: "text-rani", B: "text-indigo" };
+const speakerFill = { A: "data-on:bg-rani", B: "data-on:bg-indigo" };
 
 /** Segments are written in parallel. Only play up to the first gap, so nothing is skipped. */
 function withoutGaps(episode: EpisodeView | undefined): LineView[] {
@@ -173,7 +173,8 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
   });
 
   const title = episode.title ?? episode.chapter.title;
-  const next = lines[index + 1];
+  const before = lines[index - 1];
+  const after = lines.slice(index + 1, index + 3);
   const host = hosts.A.name;
   const status =
     player.problem ??
@@ -293,15 +294,29 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
     );
   else
     display = (
-      <div lang={languageOf(episode.language).code}>
-        <p className={`font-bold ${speakerColor[line.speaker]}`}>{hosts[line.speaker].name}</p>
-        <p className={`mt-1 line-clamp-6 leading-normal font-semibold wrap-anywhere ${lineSize(line.text)}`}>{line.text}</p>
-        {next && (
-          <p className="mt-3 line-clamp-2 text-soft wrap-anywhere max-md:hidden">
-            <span className="font-bold">Then {hosts[next.speaker].name}: </span>
-            {next.text}
-          </p>
-        )}
+      <div>
+        <p className="flex gap-2">
+          {(["A", "B"] as const).map((s) => (
+            <span key={s} className={`voice ${speakerFill[s]}`} data-on={line.speaker === s || undefined}>
+              <span className="voice-bars" data-moving={player.playing || undefined} aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              {hosts[s].name}
+              {line.speaker === s && <span className="sr-only"> is speaking</span>}
+            </span>
+          ))}
+        </p>
+        <div lang={languageOf(episode.language).code} className="mt-3 wrap-anywhere">
+          {before && <p className="mb-2 line-clamp-1 text-soft max-lg:hidden">{before.text}</p>}
+          <p className={`line-clamp-6 leading-normal font-semibold ${lineSize(line.text)}`}>{line.text}</p>
+          {after.map((l, i) => (
+            <p key={l.id} className={`mt-2.5 text-soft ${i === 0 ? "line-clamp-2 max-md:hidden" : "line-clamp-1 max-lg:hidden"}`}>
+              {l.text}
+            </p>
+          ))}
+        </div>
       </div>
     );
 
@@ -429,14 +444,18 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
 
       <div className="grow bg-paper pt-[clamp(1.8rem,4vw,3.2rem)] pb-14 text-ink [--ring:var(--color-ink)] max-md:pb-32">
         <div className="page">
-          {/* Loose enough for the marks above and below Indian scripts. */}
-          <h1 className="display max-w-4xl text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.35] wrap-anywhere">{title}</h1>
-          <p className="mt-1 text-soft wrap-anywhere">
-            {episode.title && <>From {episode.chapter.title}. </>}
-            {styleOf(episode.style).name} in {languageOf(episode.language).name}, with <span className="font-semibold text-rani">{hosts.A.name}</span>{" "}
-            and <span className="font-semibold text-indigo">{hosts.B.name}</span>.
-          </p>
-          {episode.status === "ready" && !guest && <Share episodeId={episode.id} title={title} initial={episode.shareId} />}
+          <div className="flex flex-wrap items-end justify-between gap-x-10">
+            <div className="min-w-0 max-w-3xl">
+              {/* Loose enough for the marks above and below Indian scripts. */}
+              <h1 className="display text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.35] wrap-anywhere">{title}</h1>
+              <p className="mt-1 text-soft wrap-anywhere">
+                {episode.title && <>From {episode.chapter.title}. </>}
+                {styleOf(episode.style).name} in {languageOf(episode.language).name}, with{" "}
+                <span className="font-semibold text-rani">{hosts.A.name}</span> and <span className="font-semibold text-indigo">{hosts.B.name}</span>.
+              </p>
+            </div>
+            {episode.status === "ready" && !guest && <Share episodeId={episode.id} title={title} initial={episode.shareId} />}
+          </div>
           {episode.status === "failed" && canPlay && (
             <div className="mt-8">
               <Failed episode={episode} reload={reload} />
@@ -605,14 +624,14 @@ function Transcript({
   }
   return (
     <section aria-label="Transcript" lang={languageOf(episode.language).code}>
-      <ol className="max-w-[62ch]">
+      <ol className="max-w-[72ch]">
         {lines.map((l, i) => {
           const opens = i === 0 || lines[i - 1].idea !== l.idea;
           return (
             <li key={l.id} ref={i === index ? current : undefined}>
               {opens && <h2 className={`display text-xl leading-snug wrap-anywhere ${i > 0 ? "mt-8" : ""} mb-2`}>{episode.ideas[l.idea]?.title}</h2>}
               <button
-                className={`-mx-3 block w-[calc(100%+1.5rem)] rounded-xl px-3 pt-2.5 pb-1.5 text-left ${i === index ? "bg-haldi" : "hover:bg-ink/6"}`}
+                className={`-mx-3 block w-[calc(100%+1.5rem)] rounded-xl px-3 pt-2.5 pb-1.5 text-left sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-baseline sm:gap-x-3 ${i === index ? "bg-haldi" : "hover:bg-ink/6"}`}
                 aria-current={i === index ? "true" : undefined}
                 onClick={() => onPick(i)}
               >

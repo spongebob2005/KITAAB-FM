@@ -351,6 +351,8 @@ The Vitest suites cover passage splitting, reply validation, scheduling, MP3 par
 
 The episode routes set `maxDuration` to 300 seconds.
 
+Requests to `kitaab-fm.vercel.app` are redirected to the custom domain in [`next.config.ts`](next.config.ts). Change or remove that rule in a copy of the project.
+
 ## Security and privacy
 
 - **Identity:** there are no accounts. A random UUID in an HTTP-only cookie identifies each browser, and handlers check ownership before returning private data.

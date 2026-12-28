@@ -12,6 +12,7 @@ import {
   MAX_PAGES,
   MAX_PHOTOS,
   MINUTES,
+  PLAN,
   SOURCE_LANGUAGES,
   STYLES,
   languageOf,
@@ -32,6 +33,7 @@ const HEARD: Record<StyleId, string> = {
   chai: "अरे, इतना भी simple नहीं है!",
   exam: "कल paper है, बस ये तीन याद रख।",
 };
+const panelTitle = "display text-[clamp(1.3rem,2vw,1.6rem)] leading-normal";
 const choice =
   "relative rounded-2xl ring-[1.5px] ring-soft/60 ring-inset has-checked:bg-haldi has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-rani";
 const cover = "absolute inset-0 size-full cursor-pointer opacity-0";
@@ -87,36 +89,118 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
       setTapeId(id);
       router.push(`/episode/${id}`);
     });
-  const makeButton = (
-    <button form="review" className="btn btn-main min-h-14 px-8 text-lg max-md:w-full" disabled={!!busy}>
-      <span className="mb-1 size-3.5 shrink-0 rounded-full bg-white" aria-hidden />
-      {busy ?? "Make this tape"}
-    </button>
-  );
-  const problem = error && (
-    <p role="alert" className="mt-3 font-semibold text-rani-deep wrap-anywhere">
-      {error}
-    </p>
-  );
 
   return (
-    <>
-      <div className="page hero">
-        <div className="[grid-area:head]">
-          <h1 className="display text-[clamp(2.3rem,4.7vw,4.1rem)]">Your chapter, on tape</h1>
-          <p className="mt-4 max-w-[34ch] text-lg">
-            Two hosts talk it through in your language. Tomorrow, a two-minute voice quiz makes sure it stuck.
-          </p>
-          <Link
-            className="btn btn-plain mt-4"
-            href="/listen/sample"
-            onClick={() => seenTapes.set("sample", { title: "Database normalization", language: "hinglish", minutes: 5 })}
-          >
-            <PlayIcon />
-            Hear a finished tape
-          </Link>
+    <div className="page desk" style={{ "--shell": languageOf(language).color } as React.CSSProperties}>
+      <div className="[grid-area:head]">
+        <h1 className="display text-[clamp(2.3rem,5.2vw,4.6rem)]">Your chapter, on tape</h1>
+        <p className="mt-4 max-w-[36ch] text-lg md:text-xl md:leading-normal">
+          Two hosts talk it through in your language. Tomorrow, a two-minute voice quiz makes sure it stuck.
+        </p>
+        <Link
+          className="btn btn-plain mt-4 md:mb-9"
+          href="/listen/sample"
+          onClick={() => seenTapes.set("sample", { title: "Database normalization", language: "hinglish", minutes: 5 })}
+        >
+          <PlayIcon />
+          Hear a finished tape
+        </Link>
+      </div>
+
+      <div className="jcard">
+        <section id="chapter" className="scroll-mt-4">
+          {!chapterId ? (
+            <>
+              <SourceForm title={title} busy={busy} error={error} attempt={attempt} onChapter={open} />
+              <p className="mt-6 font-semibold">No chapter handy? Try one of ours.</p>
+              <ul className="mt-2 grid gap-2 lg:grid-cols-3">
+                {samples.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      className="btn btn-plain size-full flex-col items-start justify-center gap-0 px-3.5 text-left leading-snug"
+                      disabled={!!busy}
+                      onClick={() =>
+                        void attempt("Opening the sample…", async () =>
+                          open((await api<{ id: string }>("/api/upload", { method: "POST", json: { kind: "sample", id: s.id } })).id),
+                        )
+                      }
+                    >
+                      {s.title}
+                      <span className="text-sm font-normal">{s.about}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : ready ? (
+            <Review key={chapter.id} text={chapter.text} onStartOver={startOver} onSubmit={(text) => void make(text)} />
+          ) : (
+            <Reading chapter={chapter} error={loadError} onStartOver={startOver} />
+          )}
+        </section>
+
+        <div>
+          <fieldset className="min-w-0">
+            <legend className={panelTitle}>Pick one of {LANGUAGES.length} languages</legend>
+            <div className="rack mt-3">
+              {LANGUAGES.map((l) => (
+                <label key={l.id} className="spine" style={{ "--shell": l.color } as React.CSSProperties}>
+                  <input type="radio" name="language" aria-label={l.name} checked={language === l.id} onChange={() => setLanguage(l.id)} />
+                  <span>
+                    {l.native}
+                    {l.native !== l.name && <small>{l.name}</small>}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
-        <div className="hero-tape">
+
+        <div>
+          <fieldset className="min-w-0">
+            <legend className={panelTitle}>Who&apos;s on the tape?</legend>
+            <div className="mt-3 grid gap-2.5">
+              {STYLES.map((s) => (
+                <div key={s.id} className={`${choice} flex flex-wrap items-center justify-between gap-x-5 px-4 pt-3 pb-1.5`}>
+                  <label className="min-w-0 flex-1 basis-64">
+                    <input type="radio" name="style" className={cover} checked={style === s.id} onChange={() => setStyle(s.id)} />
+                    <span className="flex flex-wrap items-baseline gap-x-3">
+                      <span className="text-xl leading-snug font-bold">{s.name}</span>
+                      <span className="font-semibold">
+                        <span className="text-rani-deep">{s.hosts.A.name}</span> and <span className="text-indigo">{s.hosts.B.name}</span>
+                      </span>
+                    </span>
+                    <span className="block">{s.blurb}</span>
+                    <span className="mt-0.5 block font-hand text-lg leading-normal font-bold text-pen max-lg:hidden" lang="hi" aria-hidden>
+                      {HEARD[s.id]}
+                    </span>
+                  </label>
+                  <HostPreview style={s.id} preview={preview} />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        <div>
+          <fieldset className="min-w-0">
+            <legend className={panelTitle}>How long?</legend>
+            <div className="mt-3 grid grid-cols-3 gap-2.5">
+              {MINUTES.map((m) => (
+                <label key={m} className={`${choice} px-3 pt-3 pb-2 sm:px-4`}>
+                  <input type="radio" name="minutes" className={cover} checked={minutes === m} onChange={() => setMinutes(m)} />
+                  <span className="display block text-xl leading-normal sm:text-2xl">C-{m}</span>
+                  <span className="block">{m} min</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div className="desk-side">
+        <div className="desk-tape">
           <Cassette
             name={tapeId && `tape-${tapeId}`}
             language={language}
@@ -136,130 +220,35 @@ export function Composer({ samples, initialChapter }: { samples: Sample[]; initi
             }
           />
         </div>
-        <section id="chapter" className="mt-7 [grid-area:form] md:min-h-[35rem]">
-          <div className="rounded-2xl bg-paper p-5">
-            {!chapterId ? (
-              <SourceForm title={title} busy={busy} error={error} attempt={attempt} onChapter={open} />
-            ) : ready ? (
-              <Review key={chapter.id} text={chapter.text} onStartOver={startOver} onSubmit={(text) => void make(text)} />
+        <div className="record" data-ready={ready || undefined}>
+          {ready && error && (
+            <p role="alert" className="mb-2 px-1 font-semibold text-rani-deep wrap-anywhere max-md:text-haldi">
+              {error}
+            </p>
+          )}
+          <p className="mb-2.5 px-1 text-lg leading-snug max-md:text-base">
+            <span className="font-bold">
+              {styleOf(style).name} in {languageOf(language).name}
+            </span>
+            <span className={ready ? "max-md:hidden" : ""}>
+              . About {minutes} minutes, {PLAN[minutes].ideas} key ideas, and up to {PLAN[minutes].questions} questions to come back to.
+            </span>
+          </p>
+          <div className="record-keys">
+            {ready ? (
+              <button form="review" className="key key-main text-lg" disabled={!!busy}>
+                <span className="size-4 shrink-0 rounded-full bg-record" aria-hidden />
+                <span className="pt-1">{busy ?? "Make this tape"}</span>
+              </button>
             ) : (
-              <Reading chapter={chapter} error={loadError} onStartOver={startOver} />
+              <a className="key text-lg" href="#chapter">
+                <span className="pt-1">{chapterId ? "Waiting for your chapter" : "Add a chapter to record"}</span>
+              </a>
             )}
           </div>
-          {ready && (
-            <div className="mt-4">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {makeButton}
-                <p>
-                  {styleOf(style).name} in {languageOf(language).name}, {minutes} minutes.{" "}
-                  <a className="link" href="#choices">
-                    Change
-                  </a>
-                </p>
-              </div>
-              {problem}
-            </div>
-          )}
-          {!chapterId && (
-            <div className="mt-5">
-              <p className="font-semibold">No chapter handy? Try one of ours.</p>
-              <ul className="mt-2 grid gap-2 sm:grid-cols-3">
-                {samples.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      className="btn btn-plain size-full flex-col items-start justify-center gap-0 px-3.5 text-left leading-snug"
-                      disabled={!!busy}
-                      onClick={() =>
-                        void attempt("Opening the sample…", async () =>
-                          open((await api<{ id: string }>("/api/upload", { method: "POST", json: { kind: "sample", id: s.id } })).id),
-                        )
-                      }
-                    >
-                      {s.title}
-                      <span className="text-sm font-normal">{s.about}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <fieldset id="choices" aria-labelledby="pick-language" className="min-w-0 border-b-[0.9rem] border-shelf bg-ink pt-7 text-paper">
-        <div className="page">
-          <h2 id="pick-language" className="display text-[clamp(1.45rem,2.4vw,2rem)]">
-            Pick one of {LANGUAGES.length} languages
-          </h2>
-          <div className="rack">
-            {LANGUAGES.map((l) => (
-              <label key={l.id} className="spine" style={{ "--shell": l.color } as React.CSSProperties}>
-                <input type="radio" name="language" aria-label={l.name} checked={language === l.id} onChange={() => setLanguage(l.id)} />
-                <span>
-                  {l.native}
-                  {l.native !== l.name && <small>{l.name}</small>}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </fieldset>
-
-      <div className="grow bg-paper pt-[clamp(2rem,4vw,3.4rem)] pb-14">
-        <div className="page grid gap-x-[clamp(2rem,5vw,5rem)] gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
-          <fieldset className="min-w-0">
-            <legend className="display text-[clamp(1.45rem,2.4vw,2rem)]">Who&apos;s on the tape?</legend>
-            <div className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
-              {STYLES.map((s) => (
-                <div key={s.id} className={`${choice} flex flex-col items-start p-4 pb-1`}>
-                  <label className="block w-full">
-                    <input type="radio" name="style" className={cover} checked={style === s.id} onChange={() => setStyle(s.id)} />
-                    <span className="block text-xl font-bold">{s.name}</span>
-                    <span className="block">{s.blurb}</span>
-                    <span className="block font-semibold">
-                      <span className="text-rani-deep">{s.hosts.A.name}</span> and <span className="text-indigo">{s.hosts.B.name}</span>
-                    </span>
-                    <span className="mt-2 block font-hand text-lg leading-normal font-bold text-pen max-md:hidden" lang="hi" aria-hidden>
-                      {HEARD[s.id]}
-                    </span>
-                  </label>
-                  <span className="mt-auto">
-                    <HostPreview style={s.id} preview={preview} />
-                  </span>
-                </div>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="min-w-0">
-            <legend className="display text-[clamp(1.45rem,2.4vw,2rem)]">How long?</legend>
-            <div className="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-1">
-              {MINUTES.map((m) => (
-                <label key={m} className={`${choice} flex flex-wrap items-baseline justify-between gap-x-2 px-4 pt-3 pb-2`}>
-                  <input type="radio" name="minutes" className={cover} checked={minutes === m} onChange={() => setMinutes(m)} />
-                  <span className="display text-xl leading-normal">C-{m}</span>
-                  <span>{m} min</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-        <div className="page mt-9">
-          {ready ? (
-            <>
-              {makeButton}
-              {problem}
-            </>
-          ) : (
-            !chapterId && (
-              <a className="btn btn-plain" href="#chapter">
-                Add your chapter
-              </a>
-            )
-          )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -349,7 +338,7 @@ function SourceForm({
         else setProblem(rangeProblem ?? "Choose a PDF or photos first.");
       }}
     >
-      <h2 className="display text-xl leading-normal">Add your chapter</h2>
+      <h2 className={panelTitle}>Add your chapter</h2>
       <div role="group" aria-label="Where the chapter is" className="mt-2 flex gap-6 border-b border-line">
         {(["file", "text", "link"] as const).map((s) => (
           <button
@@ -486,7 +475,7 @@ function Reading({ chapter, error, onStartOver }: { chapter?: ChapterView; error
   if (problem)
     return (
       <div>
-        <h2 className="display text-xl leading-normal">This chapter couldn&apos;t be read</h2>
+        <h2 className={panelTitle}>This chapter couldn&apos;t be read</h2>
         <p className="mt-2">{problem}</p>
         <button className="btn btn-plain mt-4" onClick={onStartOver}>
           Add another chapter
@@ -496,7 +485,7 @@ function Reading({ chapter, error, onStartOver }: { chapter?: ChapterView; error
   const { done = 0, total = 0 } = chapter?.progress ?? {};
   return (
     <div>
-      <h2 className="display text-xl leading-normal">Reading your chapter</h2>
+      <h2 className={panelTitle}>Reading your chapter</h2>
       <p role="status" className="mt-2 tabular-nums">
         {total > 0 ? `${done} of ${total} pages read` : "Finding the text on each page…"}
       </p>
@@ -527,7 +516,7 @@ function Review({ text, onStartOver, onSubmit }: { text: string; onStartOver: ()
         onSubmit(String(new FormData(e.currentTarget).get("text")));
       }}
     >
-      <h2 ref={heading} tabIndex={-1} className="display scroll-mt-10 text-xl leading-normal outline-none">
+      <h2 ref={heading} tabIndex={-1} className={`${panelTitle} scroll-mt-10 outline-none`}>
         Check the text
       </h2>
       <p className="text-soft">
@@ -538,7 +527,7 @@ function Review({ text, onStartOver, onSubmit }: { text: string; onStartOver: ()
         aria-label="Chapter text"
         required
         minLength={300}
-        rows={8}
+        rows={9}
         defaultValue={text}
         className="field mt-3 text-base leading-relaxed"
       />

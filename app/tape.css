@@ -81,17 +81,20 @@
 .rack {
   display: flex;
   align-items: end;
-  gap: 5px;
-  height: 15.2rem;
-  padding: 1.2rem 4px 0;
+  gap: 4px;
+  height: 13.7rem;
+  padding: 1rem 0.75rem 0;
+  border-bottom: 0.75rem solid var(--color-shelf);
+  border-radius: 0.75rem 0.75rem 0.3rem 0.3rem;
+  background: var(--color-ink);
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 .spine {
   position: relative;
-  flex: 1 0 3.7rem;
-  height: 12.9rem;
+  flex: 1 0 3.1rem;
+  height: 10.9rem;
   border-radius: 0.45rem 0.45rem 0 0;
   background: var(--shell);
   box-shadow:
@@ -109,7 +112,7 @@
 }
 .spine > span {
   position: absolute;
-  inset: 0.75rem 0.7rem 0;
+  inset: 0.65rem 0.55rem 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -117,7 +120,7 @@
   border-radius: 0.2rem 0.2rem 0 0;
   background: var(--color-paper);
   color: var(--color-ink);
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   font-weight: 750;
   line-height: 1;
   white-space: nowrap;
@@ -129,7 +132,7 @@
   font-weight: 500;
 }
 .spine:has(:checked) {
-  height: 14rem;
+  height: 11.9rem;
 }
 .spine:has(:checked) > span {
   background: var(--color-haldi);
@@ -141,9 +144,30 @@
   outline: 3px solid var(--color-haldi);
   outline-offset: -1px;
 }
+/* Sized so a spine is always cut by the edge when there are more to scroll to, or all eleven fit. */
+@media (48rem <= width < 64rem) {
+  .spine {
+    flex-basis: 3.35rem;
+  }
+}
+@media (width >= 64rem) {
+  .rack {
+    padding-inline: 0.6rem;
+  }
+  .spine {
+    flex-basis: 2.3rem;
+  }
+  .spine > span {
+    inset-inline: 0.35rem;
+    font-size: 1.2rem;
+  }
+  .spine small {
+    font-size: 0.78rem;
+  }
+}
 @media (hover: hover) {
   .spine:not(:has(:checked)):hover {
-    height: 13.3rem;
+    height: 11.3rem;
   }
 }
 
@@ -326,30 +350,235 @@
   box-shadow: 0 0 0 1.5px var(--color-ink);
 }
 
-/* Home: the tape lies on the table beside the words, and between them on a phone. */
-.hero {
+/* Home: the paper card that goes in the box is filled in on the left, and the tape it describes stays in view on the right. */
+.desk {
   display: grid;
-  grid-template: "head tape" auto "form tape" 1fr / minmax(0, 5fr) minmax(0, 6.4fr);
-  column-gap: clamp(2rem, 5vw, 5rem);
-  padding-block: clamp(1rem, 3vw, 2.6rem) 3rem;
+  grid-template: "head tape" auto "card tape" 1fr / minmax(0, 1.22fr) minmax(0, 1fr);
+  column-gap: clamp(1.75rem, 5vw, 4.5rem);
+  padding-block: clamp(0.5rem, 2vw, 1.75rem) clamp(3rem, 6vw, 5rem);
 }
-.hero-tape {
+.desk-side {
   grid-area: tape;
   position: sticky;
-  top: 2.5rem;
+  top: 2.25rem;
   align-self: start;
-  margin: 1.5rem -2.5rem 0 0;
+}
+.desk-tape {
+  margin: 1.5rem -1.5rem 0 0;
   rotate: -4deg;
-  filter: drop-shadow(18px 26px 0 rgb(120 72 0 / 0.32));
+  filter: drop-shadow(16px 22px 0 rgb(120 72 0 / 0.32));
+}
+.record {
+  margin-top: 3.4rem;
+}
+.record-keys {
+  display: flex;
+  padding: 7px 7px 15px;
+  border-radius: 0.9rem;
+  background: #17201d;
 }
 @media (width < 48rem) {
-  .hero {
-    grid-template: "head" auto "tape" auto "form" auto / minmax(0, 1fr);
+  .desk {
+    grid-template: "head" auto "tape" auto "card" auto "record" auto / minmax(0, 1fr);
   }
-  .hero-tape {
-    position: static;
-    margin: 1.5rem -0.4rem 0.6rem;
-    filter: drop-shadow(9px 14px 0 rgb(120 72 0 / 0.32));
+  /* The tape comes before the card here, and its key after it. */
+  .desk-side {
+    display: contents;
+  }
+  .desk-tape {
+    grid-area: tape;
+    margin: 1.4rem 0.4rem 2rem 0;
+    rotate: -3deg;
+    filter: drop-shadow(8px 12px 0 rgb(120 72 0 / 0.32));
+  }
+  .record {
+    grid-area: record;
+    margin-top: 1.5rem;
+  }
+  /* With a chapter ready, the key stays under the thumb while the choices scroll. */
+  .record[data-ready] {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 0.6rem max(9px, env(safe-area-inset-right)) calc(17px + env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+    background: #17201d;
+    color: var(--color-white);
+  }
+  .record[data-ready] .record-keys {
+    padding: 0;
+    border-radius: 0;
+  }
+  main:has(.record[data-ready]) {
+    padding-bottom: 8.5rem;
+  }
+}
+
+/* A cassette's paper card: one sheet, folded between its parts, with the tape's colour down the spine. */
+.jcard {
+  grid-area: card;
+  position: relative;
+  min-width: 0;
+  padding-left: 0.75rem;
+  border-radius: 0.35rem 1rem 1rem 0.35rem;
+  background: var(--color-paper);
+  box-shadow:
+    inset 0.75rem 0 0 var(--shell),
+    0 9px 0 rgb(120 72 0 / 0.24);
+  transition: box-shadow 350ms var(--ease-out);
+}
+.jcard > * {
+  padding: clamp(1.15rem, 2.4vw, 1.75rem) clamp(1rem, 2.4vw, 1.75rem) clamp(1.3rem, 2.6vw, 2rem);
+}
+.jcard > * + * {
+  background: linear-gradient(rgb(16 50 43 / 0.09), transparent 1.1rem);
+  box-shadow: inset 0 1px 0 var(--color-line);
+}
+
+/* The weeks after a tape is made, marked along the tape itself. */
+.reel-out {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2.5vw, 2.25rem);
+}
+.reel-out::before {
+  content: "";
+  position: absolute;
+  inset: 0.35rem -50vw auto;
+  height: 2.1rem;
+  background: linear-gradient(#6e4a3d, #4a2f26 18%, #4a2f26 70%, #38221b);
+}
+.reel-out > li {
+  position: relative;
+}
+.reel-tag {
+  display: inline-block;
+  padding: 0.55rem 0.85rem 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--color-paper);
+  color: var(--color-pen);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+@media (width < 60rem) {
+  .reel-out {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.6rem;
+    padding-left: 2.75rem;
+  }
+  .reel-out::before {
+    inset: 0.3rem auto -6rem 0;
+    width: 1.4rem;
+    height: auto;
+    background: linear-gradient(90deg, #6e4a3d, #4a2f26 18%, #4a2f26 70%, #38221b);
+  }
+  .reel-tag {
+    margin-left: -2.1rem;
+  }
+}
+
+/* Where each question is between "ask me tomorrow" and "remembered". */
+.track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 0.6rem;
+}
+.track > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.7rem 0.65rem 0.4rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.track-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: end;
+  gap: 4px;
+  min-height: 1.75rem;
+}
+.track-dots i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 2px;
+  background: var(--color-haldi);
+}
+
+/* Who is talking. The bars move only while the tape does. */
+.voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem 0.15rem;
+  border-radius: 0.4rem;
+  color: var(--color-soft);
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: inset 0 0 0 1.5px rgb(16 50 43 / 0.28);
+  transition: background-color 150ms ease;
+}
+.voice[data-on] {
+  color: var(--color-white);
+  box-shadow: none;
+}
+.voice-bars {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+.voice[data-on] .voice-bars {
+  display: flex;
+}
+.voice-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  scale: 1 0.35;
+}
+.voice-bars[data-moving] i {
+  animation: speak 700ms ease-in-out infinite alternate;
+}
+.voice-bars i:nth-child(2) {
+  animation-delay: -450ms !important;
+}
+.voice-bars i:nth-child(3) {
+  animation-delay: -200ms !important;
+}
+@keyframes speak {
+  to {
+    scale: 1 1;
+  }
+}
+
+/* A teacher's pen on the answer: drawn once, as it's given. */
+.mark path {
+  stroke-dasharray: 1;
+  animation: draw 420ms var(--ease-out) both;
+}
+.mark path + path {
+  animation-duration: 240ms;
+  animation-delay: 360ms;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
   }
 }
 
