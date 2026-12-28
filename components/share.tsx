@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
-import { api, messageOf } from "@/lib/client";
+import { Avatar } from "@/components/avatar";
+import { api, messageOf, useMe } from "@/lib/client";
 
 /** Turns the listen-only link on and off. Nothing is shared until it's asked for. */
 export function Share({ episodeId, title, initial }: { episodeId: string; title: string; initial: string | null }) {
@@ -8,6 +10,7 @@ export function Share({ episodeId, title, initial }: { episodeId: string; title:
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const me = useMe();
   const link = shareId && `${window.location.origin}/listen/${shareId}`;
 
   async function change(work: () => Promise<void>) {
@@ -66,6 +69,15 @@ export function Share({ episodeId, title, initial }: { episodeId: string; title:
               {note}
             </span>{" "}
             They can&apos;t see your chapter&apos;s text, your doubts or your quiz.
+          </p>
+          <p className="mt-2 flex items-center gap-2">
+            <Avatar id={me?.avatar} className="size-8" />
+            <span className="min-w-0 pt-1 wrap-anywhere">
+              {me ? `They’ll see it’s from ${me.name}. ` : "They won’t know who it’s from. "}
+              <Link className="link" href="/library">
+                {me ? "Change your card" : "Add your name"}
+              </Link>
+            </span>
           </p>
           <button className="link min-h-11 text-soft" disabled={busy} onClick={() => void stop()}>
             {busy ? "Stopping…" : "Stop sharing"}

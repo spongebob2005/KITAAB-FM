@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { travelTo, useApi } from "@/lib/client";
+import { useEffect } from "react";
+import { Avatar } from "@/components/avatar";
+import { setMe, travelTo, useApi, useMe } from "@/lib/client";
 import type { LibraryView } from "@/lib/views";
 
 const navLink =
@@ -11,6 +13,10 @@ export function Header({ daysAhead }: { daysAhead: number }) {
   const path = usePathname();
   // The path in the query makes the count refresh after a quiz or a new episode.
   const { data } = useApi<LibraryView>(`/api/library?from=${encodeURIComponent(path)}`);
+  const me = useMe();
+  useEffect(() => {
+    if (data) setMe(data.me);
+  }, [data]);
   const due = data?.chapters.filter((c) => c.dueCount > 0) ?? [];
   return (
     <header>
@@ -47,13 +53,15 @@ export function Header({ daysAhead }: { daysAhead: number }) {
           {/* On a phone the home page is where this leads, and on the narrowest ones the name does the same. */}
           <Link
             href="/"
-            className={`${navLink} ${path === "/" ? "max-sm:hidden" : "max-[22.4rem]:hidden"}`}
+            className={`${navLink} ${path === "/" ? "max-sm:hidden" : "max-[25rem]:hidden"}`}
             aria-current={path === "/" ? "page" : undefined}
           >
             New<span className="max-sm:sr-only"> tape</span>
           </Link>
-          <Link href="/library" className={navLink} aria-current={path === "/library" ? "page" : undefined}>
+          <Link href="/library" className={`group flex items-center gap-2 ${navLink}`} aria-current={path === "/library" ? "page" : undefined}>
             Library
+            {/* Here before a face is picked, so nothing moves when it loads. */}
+            <Avatar id={me?.avatar} className="-my-1.5 mb-0 size-9" />
           </Link>
         </nav>
       </div>

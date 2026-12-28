@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { Cassette } from "@/components/cassette";
 import { PlusIcon } from "@/components/icons";
+import { LibraryCard } from "@/components/library-card";
 import { RecallTrack } from "@/components/recall-track";
 import { TimeTravel } from "@/components/time-travel";
-import { api, messageOf, seenTapes, useApi } from "@/lib/client";
+import { api, messageOf, seenTapes, useApi, useMe } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
 import { whenDue } from "@/lib/srs";
 import type { LibraryView } from "@/lib/views";
@@ -14,10 +16,13 @@ type Chapter = LibraryView["chapters"][number];
 
 export function Library() {
   const { data, error, reload } = useApi<LibraryView>("/api/library");
+  const saved = useMe();
+  const me = saved ?? data?.me;
   return (
     <div className="page grow pt-6 pb-16 sm:pt-10">
       <span data-ground="paper" hidden />
-      <h1 className="display text-4xl sm:text-5xl">Your tapes</h1>
+      <h1 className="display text-4xl leading-[1.2] wrap-anywhere sm:text-5xl sm:leading-[1.2]">{me ? `${me.name}’s tapes` : "Your tapes"}</h1>
+      {data && <LibraryCard me={me ?? null} library={data} />}
       {!data ? (
         <>
           <p role="status" className="mt-4">
@@ -30,7 +35,7 @@ export function Library() {
           )}
         </>
       ) : data.chapters.length === 0 ? (
-        <div className="mt-4">
+        <div className="mt-9">
           <p>Every chapter you record is kept here, with how much of it you remember.</p>
           <div className="shelf mt-6 grid max-w-3xl grid-cols-2 gap-5 sm:grid-cols-3">
             <Gap />
@@ -44,7 +49,7 @@ export function Library() {
       ) : (
         <>
           {/* With one chapter, the line beside its tapes already says this. */}
-          {data.chapters.length > 1 && <p className="mt-3 max-w-[60ch] text-lg">{waiting(data.chapters)}</p>}
+          {data.chapters.length > 1 && <p className="mt-8 max-w-[60ch] text-lg">{waiting(data.chapters)}</p>}
           <ul className="mt-8 grid gap-y-14">
             {/* What needs another round today comes first. */}
             {[...data.chapters]
@@ -53,14 +58,45 @@ export function Library() {
                 <Row key={c.id} chapter={c} now={new Date(data.now)} onDeleted={reload} />
               ))}
           </ul>
-          <div className="mt-12">
-            <TimeTravel />
-          </div>
         </>
+      )}
+      {!!data?.kept.length && <Kept tapes={data.kept} />}
+      {!!data?.chapters.length && (
+        <div className="mt-12">
+          <TimeTravel />
+        </div>
       )}
     </div>
   );
 }
+
+/** Tapes other people shared, for as long as they share them. */
+const Kept = ({ tapes }: { tapes: LibraryView["kept"] }) => (
+  <section className="mt-14">
+    <h2 className="display text-[clamp(1.45rem,2.4vw,2rem)] leading-[1.3]">From classmates</h2>
+    <ul className="shelf mt-4 flex gap-5 overflow-x-auto overscroll-x-contain sm:flex-wrap">
+      {tapes.map((t) => (
+        <li key={t.id} className="w-[min(15rem,66vw)] shrink-0">
+          <Link
+            className="group block rounded-lg outline-offset-4"
+            href={`/listen/${t.id}`}
+            onClick={() => seenTapes.set(t.id, { title: t.title, language: t.language, minutes: t.minutes })}
+          >
+            <span className="block transition-transform duration-200 ease-out group-hover:-translate-y-1.5">
+              <Cassette name={`tape-${t.id}`} title={t.title} language={t.language} minutes={t.minutes} />
+            </span>
+            <span className="mt-2.5 flex items-center justify-center gap-2 text-sm font-semibold group-hover:underline">
+              <Avatar id={t.from?.avatar} className="size-7" />
+              <span className="min-w-0 pt-1 wrap-anywhere">
+                <span className="sr-only">{t.title}, </span>from {t.from?.name ?? "a classmate"}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
 
 /** What needs doing today, across every chapter. */
 function waiting(chapters: Chapter[]): string {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Player } from "@/components/player";
 import { languageOf } from "@/lib/config";
-import { SAMPLE_TAPE, sharedEpisode } from "@/lib/episode-view";
+import { listenerOf, SAMPLE_TAPE, sharedEpisode } from "@/lib/episode-view";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -12,7 +12,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tape = id === SAMPLE_TAPE.id ? SAMPLE_TAPE : shared?.episode;
   if (!tape) return { title: "Tape", robots: { index: false } };
   const title = tape.title ?? shared?.chapter.title ?? "Tape";
-  const description = `A ${tape.minutes}-minute tape in ${languageOf(tape.language).name}. Two hosts talk a chapter through.`;
+  const from = shared && (await listenerOf(shared.owner).catch(() => null));
+  const description = `${from ? `From ${from.name}: a` : "A"} ${tape.minutes}-minute tape in ${languageOf(tape.language).name}. Two hosts talk a chapter through.`;
   return { title, description, robots: { index: false }, openGraph: { title, description, siteName: "Kitaab FM" } };
 }
 

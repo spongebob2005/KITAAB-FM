@@ -55,7 +55,8 @@ Kitaab FM rewrites the chapter as a conversation in the listener's language, kee
 | Doubts | Hold to speak, or type. The answer is generated from the chapter text and spoken by the first host. Doubts are saved with the episode |
 | Quiz | Up to 5 due questions per session, answered by voice in any language or by typing. A missed question links back to the part of the episode that explains it |
 | Schedule | Four Leitner boxes at 1, 3, 7 and 21 days. The next quiz can be added to a calendar |
-| Sharing | Optional listen-only links that can be revoked. Episodes can be downloaded as MP3 |
+| Library card | Optional. The listener picks one of eight avatars and a name, shown in the header, beside their doubts and on episodes they share. An attendance register marks each day of the last two weeks on which they made an episode, asked a doubt or answered a question |
+| Sharing | Optional listen-only links that can be revoked. A link shows who it is from, and the recipient can keep the episode on their own shelf while it stays shared. Episodes can be downloaded as MP3 |
 
 Output languages: Hinglish, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia.
 
@@ -239,7 +240,7 @@ erDiagram
   }
 ```
 
-The diagram omits some columns and the separate `usage` table. The full definition, including `claim_episode()`, `spend()` and the storage buckets, is in [`supabase/schema.sql`](supabase/schema.sql).
+The diagram omits some columns and three separate tables: `usage`, `listeners` (the name and avatar on a library card) and `kept` (share links a listener saved). `kept` stores the link and not the episode, so revoking a link also removes the episode from other people's shelves. The full definition, including `claim_episode()`, `spend()` and the storage buckets, is in [`supabase/schema.sql`](supabase/schema.sql).
 
 ## HTTP API
 
@@ -257,14 +258,16 @@ Requests are scoped to an HTTP-only cookie that identifies the browser. Errors a
 | `POST` | `/api/episodes/:id/retry` | Resume a failed episode from the last saved step |
 | `POST`, `DELETE` | `/api/episodes/:id/share` | Create or revoke a listen-only link |
 | `GET` | `/api/episodes/:id/doubts` | Saved doubts and answers |
-| `GET` | `/api/listen/:shareId` | Shared episode, without chapter text, doubts or quiz |
+| `GET` | `/api/listen/:shareId` | Shared episode and its sender's name and avatar, without chapter text, doubts or quiz |
+| `PUT`, `DELETE` | `/api/listen/:shareId/keep` | Keep a shared episode, or stop keeping it |
 | `POST` | `/api/doubt` | Answer a spoken or typed doubt |
 | `GET` | `/api/quiz/:chapterId` | Up to 5 due questions |
 | `POST` | `/api/quiz/generate` | Write a chapter's questions if it has none |
 | `POST` | `/api/quiz/answer` | Transcribe, score, explain and reschedule |
 | `POST` | `/api/quiz/override` | Overrule a score |
 | `GET` | `/api/reminder/:chapterId` | Calendar event for the next quiz |
-| `GET` | `/api/library` | Chapters with episodes and recall status |
+| `GET` | `/api/library` | Library card, active days, chapters with episodes and recall status, and kept episodes |
+| `PUT` | `/api/me` | Save the name and avatar on the library card |
 
 ## Local development
 
@@ -339,7 +342,7 @@ npm test               # requires ffmpeg
 npm run build
 ```
 
-The Vitest suites cover passage splitting, reply validation, scheduling, MP3 parsing, private-address checks, calendar files and what a shared link exposes. [`tests/recovery.test.ts`](tests/recovery.test.ts) stops the pipeline before and after every database, storage and Sarvam call it makes, then checks that the next run completes the episode without repeating saved work. [GitHub Actions](.github/workflows/ci.yml) runs all four commands on every push to `main` and every pull request, without API keys.
+The Vitest suites cover passage splitting, reply validation, scheduling, MP3 parsing, private-address checks, calendar files, listener names, the attendance register and what a shared link exposes. [`tests/recovery.test.ts`](tests/recovery.test.ts) stops the pipeline before and after every database, storage and Sarvam call it makes, then checks that the next run completes the episode without repeating saved work. [GitHub Actions](.github/workflows/ci.yml) runs all four commands on every push to `main` and every pull request, without API keys.
 
 ## Deployment
 
@@ -360,6 +363,7 @@ Requests to `kitaab-fm.vercel.app` are redirected to the custom domain in [`next
 - **Files:** both storage buckets are private. Audio URLs are signed and expire after 12 hours.
 - **Links:** only `https` is accepted. The host is resolved once, checked against private and reserved ranges, and the connection is pinned to that address. Each redirect, up to four, is checked the same way. Downloads stop at 20 MB.
 - **Prompt injection:** prompts mark chapter text, doubts and answers as content and not instructions. This lowers the risk but doesn't remove it.
+- **Names:** a library card is optional. Its name and avatar are visible to anyone with a link to one of that listener's episodes, including links sent before the card was filled in.
 - **Sharing:** off by default. Revoking a link closes the page at once, but clips a guest has already loaded stay playable until their signed URLs expire.
 
 ## Known limitations

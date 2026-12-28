@@ -1,5 +1,6 @@
 import "server-only";
 import { db, rows, signAudio, type Chapter, type Episode, type Line } from "./db";
+import { meFrom, type Me } from "./listener";
 import { segmentOf, sourcesFor } from "./pipeline";
 import { UUID } from "./session";
 import sample from "./sample-tape.json";
@@ -38,16 +39,22 @@ export async function viewOf(episode: Episode, chapter: Pick<Chapter, "id" | "ti
 /** A tape that comes with the app, so anyone can hear one without making it. */
 export const SAMPLE_TAPE = sample as EpisodeView;
 
-type Shared = { episode: Episode; chapter: Pick<Chapter, "id" | "title" | "text"> };
+/** `owner` is the private id behind a library. It must never reach a browser. */
+type Shared = { episode: Episode; chapter: Pick<Chapter, "id" | "title" | "text">; owner: string };
 export async function sharedEpisode(shareId: string): Promise<Shared | null> {
   if (!UUID.test(shareId)) return null;
-  const found = await rows<(Episode & { chapters: Shared["chapter"] }) | null>(
-    db().from("episodes").select("*, chapters(id, title, text)").eq("share_id", shareId).eq("status", "ready").maybeSingle(),
+  const found = await rows<(Episode & { chapters: Shared["chapter"] & { user_id: string } }) | null>(
+    db().from("episodes").select("*, chapters(id, title, text, user_id)").eq("share_id", shareId).eq("status", "ready").maybeSingle(),
   );
   if (!found) return null;
   const { chapters, ...episode } = found;
-  return { episode, chapter: chapters };
+  const { user_id: owner, ...chapter } = chapters;
+  return { episode, chapter, owner };
 }
+
+/** The card of whoever made a tape, or null if they never filled one in. */
+export const listenerOf = async (user: string): Promise<Me | null> =>
+  meFrom(await rows<{ name: string; avatar: string } | null>(db().from("listeners").select("name, avatar").eq("user_id", user).maybeSingle()));
 
 /** What a guest gets: the tape itself, without the chapter behind it or the ids that lead to it. */
 export const forGuests = (view: EpisodeView, shareId: string): EpisodeView => ({

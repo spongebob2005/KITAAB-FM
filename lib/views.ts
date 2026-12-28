@@ -1,6 +1,7 @@
 /** What the API returns to the browser. */
 import type { LanguageId, Minutes, Speaker, StyleId } from "./config";
 import type { Chapter, EpisodeStatus } from "./db";
+import type { Me } from "./listener";
 import type { RecallStatus, Score } from "./srs";
 
 export type ChapterView = Pick<Chapter, "id" | "title" | "status" | "error" | "text"> & {
@@ -28,6 +29,8 @@ export type EpisodeView = {
   ideas: { title: string; sources: string[] }[];
   recap: string[];
   lines: LineView[];
+  /** Only on a shared tape: who it's from, and whether this listener made it or keeps it. */
+  gift?: { from: Me | null; mine: boolean; kept: boolean };
 };
 export type DoubtView = { id: string; question: string; answer: string; inChapter: boolean; url: string | null };
 export type SavedDoubt = Omit<DoubtView, "inChapter">;
@@ -51,6 +54,11 @@ export type AnswerView = {
 };
 export type LibraryView = {
   now: string;
+  me: Me | null;
+  /** When something was made, asked or answered in the last two weeks, by the real clock. */
+  studied: string[];
+  /** Tapes from classmates that are still shared. */
+  kept: { id: string; title: string; language: LanguageId; minutes: Minutes; from: Me | null }[];
   chapters: {
     id: string;
     title: string;

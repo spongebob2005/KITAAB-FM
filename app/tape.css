@@ -593,3 +593,96 @@
   color: var(--color-paper);
   scrollbar-width: none;
 }
+
+/* The listener's own card: yellow board with their face and name, and a page of the attendance register. */
+.idcard {
+  display: grid;
+  align-items: center;
+  gap: 1.5rem clamp(1.75rem, 5vw, 4rem);
+  padding: clamp(1.15rem, 2.6vw, 2rem);
+  border-radius: 1rem;
+  background: var(--color-haldi);
+}
+@media (width >= 56rem) {
+  .idcard {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.idcard:has(form) {
+  align-items: start;
+}
+.idcard-name {
+  padding-top: 0.3rem;
+  border-bottom: 1.5px solid var(--color-pen);
+  color: var(--color-pen);
+  font-family: var(--font-hand);
+  font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.face svg {
+  height: auto;
+  aspect-ratio: 1;
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+}
+.face:has(:checked) {
+  font-weight: 750;
+}
+.face:has(:checked) svg {
+  outline-color: var(--color-ink);
+}
+.face:has(:checked) span::before {
+  content: "✓ ";
+}
+.face:has(:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 5px;
+  border-radius: 0.4rem;
+}
+
+.register {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 1.5px var(--color-rule);
+}
+.register li {
+  position: relative;
+  min-height: 3.3rem;
+  padding: 0.35rem 0.4rem 0;
+  border: solid var(--color-rule);
+  border-width: 0 1.5px 1.5px 0;
+  color: var(--color-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.register li:nth-child(7n) {
+  border-right: 0;
+}
+.register li:nth-child(n + 8) {
+  border-bottom: 0;
+}
+.register li[data-state="today"] {
+  color: var(--color-ink);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2.5px var(--color-ink);
+}
+.register .mark {
+  position: absolute;
+  right: 12%;
+  bottom: 8%;
+  width: min(62%, 2.1rem);
+}

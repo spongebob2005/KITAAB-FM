@@ -1,16 +1,18 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { Cassette } from "@/components/cassette";
 import { Counter, Deck, useOnScreen } from "@/components/deck";
 import { TalkKey, useHoldToTalk, VoiceMeter } from "@/components/hold-to-talk";
+import { Gift } from "@/components/gift";
 import { BackIcon, CheckIcon, PauseIcon, PlayIcon, SkipIcon } from "@/components/icons";
 import { Reminder } from "@/components/reminder";
 import { Share } from "@/components/share";
 import { TimeTravel } from "@/components/time-travel";
 import { TypeForm } from "@/components/type-form";
 import { lengthOf, usePlayer } from "@/components/use-player";
-import { api, glideTo, isGliding, messageOf, seenTapes, useApi } from "@/lib/client";
+import { api, glideTo, isGliding, messageOf, seenTapes, useApi, useMe } from "@/lib/client";
 import { languageOf, styleOf } from "@/lib/config";
 import { parseMp3 } from "@/lib/mp3";
 import type { DoubtView, EpisodeView, LineView, SavedDoubt } from "@/lib/views";
@@ -92,6 +94,8 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
   const player = usePlayer(episode.id, lines, working, reload, partStart < 0 ? undefined : partStart);
   const { hosts } = styleOf(episode.style);
   const { line } = player;
+  const me = useMe();
+  const from = episode.gift?.from;
   const deck = useRef<HTMLDivElement>(null);
   const deckSeen = useOnScreen(deck);
   const idea = line?.idea ?? lines.at(-1)?.idea ?? 0;
@@ -194,8 +198,15 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
       </>
     ) : player.resumed ? (
       "This is where you left off."
-    ) : player.ended || guest ? (
+    ) : player.ended ? (
       ""
+    ) : guest ? (
+      from && (
+        <span className="flex items-center gap-2">
+          <Avatar id={from.avatar} className="-my-1 size-7" />
+          <span className="min-w-0 pt-0.5 wrap-anywhere">{from.name} shared this tape</span>
+        </span>
+      )
     ) : (
       "Lost? Press Ask."
     ));
@@ -230,7 +241,10 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
       <div className="arrive wrap-anywhere">
         {doubt.answer ? (
           <>
-            <p className="text-soft">You asked: {doubt.answer.question}</p>
+            <p className="flex gap-2 text-soft">
+              {me && <Avatar id={me.avatar} className="-mt-0.5 size-7" />}
+              <span className="min-w-0">You asked: {doubt.answer.question}</span>
+            </p>
             <p className="mt-2 font-bold text-rani">{host}</p>
             <p className={`mt-1 leading-normal font-semibold ${doubt.answer.answer.length > 150 ? "text-lg" : "text-xl"}`}>{doubt.answer.answer}</p>
             {!doubt.answer.inChapter && <p className="mt-2 text-soft">Your chapter doesn&apos;t cover this directly.</p>}
@@ -454,6 +468,7 @@ function Episode({ episode, reload, guest, part }: { episode: EpisodeView; reloa
                 <span className="font-semibold text-rani">{hosts.A.name}</span> and <span className="font-semibold text-indigo">{hosts.B.name}</span>.
               </p>
             </div>
+            {episode.gift && !episode.gift.mine && <Gift tapeId={episode.id} gift={episode.gift} />}
             {episode.status === "ready" && !guest && <Share episodeId={episode.id} title={title} initial={episode.shareId} />}
           </div>
           {episode.status === "failed" && canPlay && (
@@ -682,9 +697,13 @@ function useDoubt(episodeId: string, lineId: string | undefined, say: (url: stri
 
 /** What was asked before, kept with the tape so an answer can be read or heard again. */
 function Doubts({ doubts, host, disabled, onHear }: { doubts: SavedDoubt[]; host: string; disabled: boolean; onHear: (url: string) => void }) {
+  const me = useMe();
   return (
     <div className="mt-10">
-      <h2 className="display text-xl leading-normal">Your doubts</h2>
+      <h2 className="display flex items-center gap-2.5 text-xl leading-normal">
+        {me && <Avatar id={me.avatar} className="mb-1 size-8" />}
+        Your doubts
+      </h2>
       <ul className="mt-1">
         {doubts.map((d) => (
           <li key={d.id} className="border-b-[1.5px] border-rule">

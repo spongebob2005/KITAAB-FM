@@ -2,6 +2,7 @@
 import type Lenis from "lenis";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { LanguageId, Minutes } from "./config";
+import type { Me } from "./listener";
 import { DAYS_COOKIE, MAX_TRAVEL_DAYS } from "./session";
 
 /** Calls the API and throws its plain-language message on failure. */
@@ -63,6 +64,20 @@ export function useApi<T>(url: string | null, pollEvery?: (data: T) => number | 
 type Tape = { title: string; language: LanguageId | null; minutes?: Minutes };
 /** Tapes already seen, by episode or chapter, so the next page can draw one before its data arrives. */
 export const seenTapes = new Map<string, Tape>();
+
+let me: Me | null = null;
+const watchers = new Set<() => void>();
+/** The header loads this with the library and everything else follows, so a new face shows everywhere at once. */
+export function setMe(next: Me | null) {
+  if (next?.name === me?.name && next?.avatar === me?.avatar) return;
+  me = next;
+  watchers.forEach((tell) => tell());
+}
+const watchMe = (tell: () => void) => {
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+};
+export const useMe = () => useSyncExternalStore(watchMe, () => me, () => null);
 
 let scroller: Lenis | null = null;
 export const setScroller = (lenis: Lenis | null) => {
