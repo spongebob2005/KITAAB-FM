@@ -64,7 +64,7 @@ To see the full cycle in one sitting, pick a sample chapter on the home page, ma
 
 | Home | Quiz | Library |
 | --- | --- | --- |
-| ![Home page with the chapter form and a cassette label](docs/screenshots/home.png) | ![Quiz question in Hinglish with a hold-to-answer key](docs/screenshots/quiz.png) | ![Library showing recall status for each question](docs/screenshots/library.png) |
+| ![Home page with the chapter form and a cassette label](docs/screenshots/home.png) | ![Quiz question in Hinglish with a hold-to-answer key](docs/screenshots/quiz.png) | ![Library with a listener's card, attendance register and recall status for each question](docs/screenshots/library.png) |
 
 ## Sarvam integration
 
