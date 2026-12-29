@@ -366,6 +366,19 @@ Requests to `kitaab-fm.vercel.app` are redirected to the custom domain in [`next
 - **Names:** a library card is optional. Its name and avatar are visible to anyone with a link to one of that listener's episodes, including links sent before the card was filled in.
 - **Sharing:** off by default. Revoking a link closes the page at once, but clips a guest has already loaded stay playable until their signed URLs expire.
 
+## User feedback
+
+One person outside the project tried the live site on 28 December 2026, with the sample chapters and their own files, in more than one language. They liked the concept, the conversation between the two hosts, the interface and being able to ask doubts, and reported no problems.
+
+| Suggestion | Status |
+| --- | --- |
+| Let listeners pick an avatar | Added the same day as the library card |
+| Keep track of activity | Added the same day as the attendance register |
+| Share with others | Listen-only links already existed. The sender's name and avatar, and keeping a shared episode, were added the same day |
+| Generate audiobooks | Not built. An episode covers one chapter, or up to 20 pages of a PDF |
+
+This is one person's opinion, not a usability study. The quiz wasn't mentioned, so there is no outside feedback on it yet.
+
 ## Known limitations
 
 - Full episodes have been generated and checked in Hinglish, Marathi, Tamil, Kannada and Bengali. Hindi, Telugu, Malayalam, Gujarati, Punjabi and Odia use the same pipeline but haven't had that check, and all of these except Hindi also lack example lines for tone in the prompt. No fluent speaker has reviewed the Tamil, Kannada or Bengali episodes yet.
